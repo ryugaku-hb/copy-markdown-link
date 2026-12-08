@@ -128,18 +128,24 @@ select {
   flex-shrink: 0;
 }
 
+/*
+ * 语言按钮：线框地球 + 当前语言短码。
+ *
+ * 原来只放一个 🌐 emoji，问题有两点：emoji 的长相完全交给系统字体，
+ * 在 macOS / Windows / Linux 上是三个不同的图案；而且按钮上看不出
+ * 当前是哪国语言，误点后没有任何线索。改成自绘图标加短码后两个问题都消失，
+ * 宽度也从固定的 24px 变成“图标 + 一到两个字符”（约 38px），仍然与标题同行。
+ */
 .locale-btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
+  gap: 4px;
+  height: 26px;
+  padding: 0 6px;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
-  font-size: 14px;
-  line-height: 1;
   cursor: pointer;
   transition:
     background-color 0.15s ease,
@@ -155,12 +161,39 @@ select {
   box-shadow: 0 0 0 1px var(--color-accent);
 }
 
+/* 地球：13px 线框，线宽与下拉箭头一致，避免和系统图标混在一起显得杂乱。 */
+.locale-icon {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--color-text-muted);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/*
+ * 语言短码。
+ *
+ * 用“中 / 繁 / EN / 日 / 한”而不是全名：全名的宽度差太大（“EN” 与 “繁體中文”），
+ * 切换语言时标题会被挤来挤去。短码最宽的 EN 也只比单字宽几个像素。
+ */
+.locale-code {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--color-text-body);
+}
+
 .locale-menu {
   position: absolute;
   top: 100%;
   right: 0;
   z-index: 10;
-  width: 128px;
+  width: 132px;
   margin-top: 4px;
   padding: 4px;
   border: 1px solid var(--color-border);
@@ -169,14 +202,17 @@ select {
   box-shadow: var(--shadow-menu);
 }
 
+/* 选项：文字在左、选中标记在右，五个选项竖排时左侧不会多出一列小圆点。 */
 .locale-item {
+  position: relative;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   padding: 6px 8px;
   border-radius: var(--radius-sm);
   font-size: 12px;
-  color: var(--color-text-muted);
+  color: var(--color-text-body);
   cursor: pointer;
 }
 
@@ -184,15 +220,43 @@ select {
   background: var(--color-page);
 }
 
-/* 当前选中语言加粗以示区分。 */
+/* 当前选中语言：加粗，并在行尾画一个对勾。 */
 .locale-item--active {
-  font-weight: 500;
+  font-weight: 600;
   color: var(--color-text);
 }
 
+/*
+ * 对勾用两条边框拼出来，省掉一个额外的 DOM 节点和 SVG 文件；
+ * 宽度固定 5px，因此选中态不会把选项文字挤动。
+ */
+.locale-item--active::after {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 8px;
+  margin-top: -2px;
+  border-right: 1.8px solid var(--color-primary);
+  border-bottom: 1.8px solid var(--color-primary);
+  transform: rotate(42deg);
+}
+
+/*
+ * 原生单选框保留在 DOM 里：方向键切换、读屏朗读“已选中”都靠它，
+ * 只是不画出来（选中态已经由上面的对勾表达）。
+ */
 .locale-radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   margin: 0;
-  accent-color: var(--color-primary);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 圆点被隐藏后，键盘聚焦时改由整行承担焦点提示。 */
+.locale-item:has(.locale-radio:focus-visible) {
+  box-shadow: inset 0 0 0 1px var(--color-accent);
 }
 
 /* ============================ 表单字段 ============================ */

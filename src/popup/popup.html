@@ -10,7 +10,7 @@
   <body>
     <!-- 主卡片容器 -->
     <div class="card">
-      <!-- 标题区域：标题行右侧放地球图标，副标题独占整行避免被挤断 -->
+      <!-- 标题区域：标题行右侧放语言按钮，副标题独占整行避免被挤断 -->
       <div class="header">
         <div class="title-row">
           <h1 class="app-title" data-i18n="appName">复制 Markdown 链接</h1>
@@ -24,7 +24,21 @@
               data-i18n-aria-label="languageLabel"
               class="locale-btn"
             >
-              <span aria-hidden="true">🌐</span>
+              <!-- 线框地球 + 当前语言短码：短码由 ui/localize.ts 随语言写入，
+                   用 SVG 而非 🌐，避免 emoji 在各系统上换一副长相 -->
+              <svg
+                class="locale-icon"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M3.2 9h17.6M3.2 15h17.6" />
+                <path
+                  d="M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18"
+                />
+              </svg>
+              <span id="localeCode" class="locale-code">中</span>
             </button>
 
             <!-- 语言菜单：选项由 settingsForm.renderLocaleMenu 生成 -->

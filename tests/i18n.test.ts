@@ -8,6 +8,7 @@ import {
   isLocale,
   isMessageKey,
   LOCALE_NAMES,
+  LOCALE_SHORT_NAMES,
   MESSAGE_KEYS,
   t,
 } from "@/domain/i18n";
@@ -42,6 +43,25 @@ describe("语言元信息", () => {
       "ja",
       "ko",
     ]);
+  });
+
+  it("每种语言都有非空的短码，键集合与显示名一一对应", () => {
+    expect(Object.keys(LOCALE_SHORT_NAMES)).toEqual(Object.keys(LOCALE_NAMES));
+    expect(Object.values(LOCALE_SHORT_NAMES).every((code) => code.trim())).toBe(
+      true,
+    );
+  });
+
+  it("短码不超过两个字符，切换语言时按钮宽度不会跳", () => {
+    for (const code of Object.values(LOCALE_SHORT_NAMES)) {
+      expect([...code].length).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("五个短码互不相同，否则看不出当前语言", () => {
+    expect(new Set(Object.values(LOCALE_SHORT_NAMES)).size).toBe(
+      Object.keys(LOCALE_NAMES).length,
+    );
   });
 });
 

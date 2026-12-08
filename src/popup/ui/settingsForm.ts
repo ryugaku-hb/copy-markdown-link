@@ -25,6 +25,9 @@ let currentLocale: Locale = DEFAULT_LOCALE;
  *
  * 每个选项都是原生单选框（`input[type=radio]`），
  * 因此方向键切换、屏幕阅读器朗读等行为都由浏览器负责。
+ * 圆点本身由 CSS 隐藏（`opacity: 0`），选中态改用行尾的对勾表示，
+ * 五个选项竖排时左侧不会多出一列小圆点；构建顺序因此是“单选框 → 语言名”，
+ * 对勾作为伪元素挂在选中项的末尾。
  */
 function renderLocaleMenuItems(): void {
   elements.localeMenu.innerHTML = "";

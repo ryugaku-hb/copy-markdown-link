@@ -7,7 +7,8 @@
  */
 
 import type { Locale } from "@/domain/i18n";
-import { isMessageKey, t } from "@/domain/i18n";
+import { isMessageKey, LOCALE_SHORT_NAMES, t } from "@/domain/i18n";
+import { elements } from "./elements";
 
 /**
  * 按指定语言刷新页面上的全部静态文案。
@@ -45,4 +46,8 @@ export function applyLocale(locale: Locale): void {
       const key = el.dataset.i18nAriaLabel;
       if (isMessageKey(key)) el.setAttribute("aria-label", t(locale, key));
     });
+
+  // 语言按钮上的短码（中 / 繁 / EN / 日 / 한）。
+  // 它不是一句需要翻译的文案，而是“当前是哪种语言”的标记，因此直接查表。
+  elements.localeCode.textContent = LOCALE_SHORT_NAMES[locale];
 }

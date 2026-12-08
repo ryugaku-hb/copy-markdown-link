@@ -216,4 +216,13 @@ describe("图标与弹窗入口", () => {
 
     expect(html).toContain('id="version"');
   });
+
+  it("弹窗页面包含语言短码元素（缺了会在启动时抛错）", () => {
+    const html = readFileSync(
+      join(srcDir, manifest.action.default_popup),
+      "utf-8",
+    );
+
+    expect(html).toContain('id="localeCode"');
+  });
 });

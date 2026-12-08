@@ -35,6 +35,24 @@ export const LOCALE_NAMES: Record<Locale, string> = {
 };
 
 /**
+ * 语言按钮上显示的短码。
+ *
+ * 标题行右侧的空间是固定的：全名（“繁體中文”“日本語”）会把标题挤窄，
+ * 单字 / 两字符的短码在五种语言之间宽度几乎不变，切语言时按钮不会跳动。
+ * 语言全名仍然保留在展开的菜单里，所以短码只负责“我现在是哪种语言”。
+ *
+ * @example
+ * LOCALE_SHORT_NAMES["zh-CN"]; // => "中"
+ */
+export const LOCALE_SHORT_NAMES: Record<Locale, string> = {
+  "zh-CN": "中",
+  "zh-TW": "繁",
+  en: "EN",
+  ja: "日",
+  ko: "한",
+};
+
+/**
  * 各界面语言在 Chrome `_locales` 目录里对应的目录名。
  *
  * 扩展元信息（`chrome://extensions` 与商店里的名称、描述）由 Chrome 原生的

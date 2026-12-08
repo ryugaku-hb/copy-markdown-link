@@ -35,8 +35,10 @@ export function getEl<T extends HTMLElement = HTMLElement>(id: string): T {
  * 模块加载时一次性查询并缓存，后续读写都走这份引用。
  */
 export const elements = {
-  /** 右上角语言按钮（🌐）。 */
+  /** 标题行右侧的语言按钮（线框地球 + 当前语言短码）。 */
   localeBtn: getEl<HTMLButtonElement>("localeBtn"),
+  /** 语言按钮上的当前语言短码（中 / 繁 / EN / 日 / 한）。 */
+  localeCode: getEl<HTMLSpanElement>("localeCode"),
   /** 语言弹出菜单容器。 */
   localeMenu: getEl<HTMLDivElement>("localeMenu"),
   /** 链接格式下拉框。 */
