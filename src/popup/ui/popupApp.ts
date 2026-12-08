@@ -182,9 +182,9 @@ export class PopupApp {
    * // 私有方法，仅由 init() 中绑定的按钮点击事件调用。
    */
   private async handleCopy(): Promise<void> {
-    // 点过一次复制后，底部已有状态与预览，版本号（连同分隔线）随之收掉，
-    // 既减少噪音，也让弹窗在出结果后不再多占一行高度。
-    elements.version.classList.add("hidden");
+    // 点过一次复制后，底部已有状态与预览，版本号（连同分隔线）随之收起。
+    // 收起交给 CSS 过渡：容器高度收拢 + 文字淡出上移，不是瞬间消失。
+    elements.versionSlot.classList.add("is-collapsed");
 
     try {
       const settings = settingsForm.readSettings();

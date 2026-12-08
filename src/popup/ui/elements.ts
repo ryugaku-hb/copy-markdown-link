@@ -55,4 +55,6 @@ export const elements = {
   preview: getEl<HTMLDivElement>("preview"),
   /** 版本号，文本在启动时由 `PopupApp.init` 填入。 */
   version: getEl<HTMLParagraphElement>("version"),
+  /** 版本号外层容器，复制后由它负责收起动画。 */
+  versionSlot: getEl<HTMLDivElement>("versionSlot"),
 };

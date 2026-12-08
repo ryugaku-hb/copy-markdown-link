@@ -116,8 +116,11 @@
         <div id="preview" class="preview hidden"></div>
       </div>
 
-      <!-- 版本号：文本由 ui/popupApp.ts 在启动时填入，取自构建期注入的版本 -->
-      <p id="version" class="version"></p>
+      <!-- 版本号：文本由 ui/popupApp.ts 在启动时填入，取自构建期注入的版本；
+          外层容器负责复制后平滑收起 -->
+      <div id="versionSlot" class="version-slot">
+        <p id="version" class="version"></p>
+      </div>
     </div>
 
     <script type="module" src="./popup.ts"></script>
