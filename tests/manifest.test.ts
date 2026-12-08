@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -76,6 +76,21 @@ function collectMessageKeys(
 
 const manifest = readJson<Manifest>(join(publicDir, "manifest.json"));
 
+/**
+ * 源 manifest 里的固定占位版本。
+ *
+ * `manifest.json` 无法写注释，所以用这个约定的假版本表明「这里不参与发布」：
+ * 真正下发的版本由 `vite.config.ts` 的 `injectManifestVersion` 在构建时
+ * 从 `package.json` 读出来覆盖。改版本请用 `npm version patch|minor|major`，
+ * 不要动这个占位值。
+ */
+const PLACEHOLDER_VERSION = "0.0.0";
+
+/** 构建产物里的 manifest，仅在跑过 `npm run build` 后存在（`dist` 不进版本库）。 */
+const distManifestPath = fileURLToPath(
+  new URL("../dist/manifest.json", import.meta.url),
+);
+
 /** `_locales` 下的语言目录名，如 `zh_CN`。 */
 const localeDirs = readdirSync(join(publicDir, "_locales")).filter((name) =>
   statSync(join(publicDir, "_locales", name)).isDirectory(),
@@ -98,8 +113,8 @@ describe("manifest 基础字段", () => {
     expect(manifest.manifest_version).toBe(3);
   });
 
-  it("version 是语义化版本占位值（构建时会被 package.json 覆盖）", () => {
-    expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/);
+  it("version 是固定占位值，发布版本只由构建注入", () => {
+    expect(manifest.version).toBe(PLACEHOLDER_VERSION);
   });
 
   it("名称、描述与按钮标题都走 __MSG__ 本地化", () => {
@@ -107,6 +122,28 @@ describe("manifest 基础字段", () => {
     expect(manifest.description).toMatch(/^__MSG_\w+__$/);
     expect(manifest.action.default_title).toMatch(/^__MSG_\w+__$/);
   });
+});
+
+describe("发布版本注入", () => {
+  it("源占位值不参与发布：占位不是 package.json 的版本", () => {
+    const pkg = readJson<{ version: string }>(
+      fileURLToPath(new URL("../package.json", import.meta.url)),
+    );
+    // 占位值永远不该等于真实版本，否则说明有人手改了占位而不是用 npm version。
+    expect(pkg.version).not.toBe(PLACEHOLDER_VERSION);
+  });
+
+  it.skipIf(!existsSync(distManifestPath))(
+    "构建产物的 version 等于 package.json，而不是占位值",
+    () => {
+      const pkg = readJson<{ version: string }>(
+        fileURLToPath(new URL("../package.json", import.meta.url)),
+      );
+      const dist = readJson<{ version: string }>(distManifestPath);
+      expect(dist.version).toBe(pkg.version);
+      expect(dist.version).not.toBe(PLACEHOLDER_VERSION);
+    },
+  );
 });
 
 describe("_locales 多语言资源", () => {

@@ -22,7 +22,8 @@
 - **五种界面语言**：简体中文（默认）、繁體中文、English、日本語、한국어。点弹窗标题行右侧的地球按钮（图标后跟当前语言短码，如 `中`）弹出语言菜单，选择后立即生效
 - **首次安装自动匹配语言**：从没选过语言时，按浏览器界面语言（`chrome.i18n.getUILanguage()`）猜一个；扩展自身的名称与描述也用 Chrome 原生 `_locales` 本地化，`chrome://extensions` 列表和商店页跟着浏览器语言走。手动选过语言后完全以存储为准
 - **设置本地保存**：格式、前缀、后缀、界面语言存在 `chrome.storage.local`，不上传任何数据
-- **版本号可见**：弹窗底部居中显示 `v1.1.5` 这样的当前版本（上方一条细分隔线），取自 `package.json`，构建时由 Vite `define` 编译成字面量；点过一次「复制链接」后，版本号先淡出（90ms）、再把占位高度收拢（220ms），把空间让给状态与预览
+- **版本号可见**：弹窗底部居中显示 `v1.1.6` 这样的当前版本（上方一条细分隔线），取自 `package.json`，构建时由 Vite `define` 编译成字面量（`src/public/manifest.json` 里的 `version` 固定写占位 `0.0.0`，发布版本只由构建注入，有测试拦截回填）；点过一次「复制链接」后，版本号先淡出（90ms）、再把占位高度收拢（160ms，延迟 60ms 起步），把空间让给状态与预览
+- **界面动效**：弹窗打开时各区块错峰入场；复制成功时按钮扫过一道光、卡片亮起绿色光环，并撒出两波共 28 颗粒子；复制失败时按钮轻微抖动；语言菜单弹性展开并逐项浮现，切换语言时文案淡入淡出。基于 `gsap` + `canvas-confetti`，系统开启「减少动态效果」（`prefers-reduced-motion: reduce`）时自动跳过全部动画；代价是打包体积增加约 36 kB（gzip）
 - **权限最小化**：只用 `activeTab` 临时读取当前标签页的标题和 URL，不申请任何全站读取权限；另需 `clipboardWrite`（写剪贴板）和 `storage`（存设置）
 
 ## 2. 环境要求
@@ -48,7 +49,7 @@ npm run package
 # 类型检查（tsc --noEmit，不产出文件）
 npm run typecheck
 
-# 代码质量检查（ESLint，不打日志改代码）
+# 代码质量检查（ESLint，不自动修改代码）
 npm run lint
 
 # 同上，并自动修复可修的项
@@ -89,10 +90,10 @@ npm run format
 发布由 `.github/workflows/release.yml` 自动完成，只需推一个 `v*` 标签：
 
 ```bash
-npm version 1.1.4 --no-git-tag-version   # 改版本号
-git commit -am "chore: 版本号升至 1.1.4"
-git tag v1.1.4
-git push && git push origin v1.1.4       # 推标签即触发发布
+npm version 1.1.6 --no-git-tag-version   # 改版本号
+git commit -am "chore: 版本号升至 1.1.6"
+git tag -a v1.1.6 -m "v1.1.6"            # 附注标签，与历史标签保持一致
+git push && git push origin v1.1.6       # 推标签即触发发布
 ```
 
 工作流会校验「tag 名」与 `package.json` 的 version 是否一致（不一致直接失败），再跑类型检查、代码检查与测试，最后构建、打包并把 zip 附到 Release。说明由 `scripts/release-notes.mjs` 按提交前缀归类生成：`feat:` → 新功能、`fix:` → 修复、`docs:` → 文档，依次类推，末尾附上一版本到本版本的完整对比链接。发布记录见仓库的 **Releases** 页面。
@@ -101,16 +102,16 @@ git push && git push origin v1.1.4       # 推标签即触发发布
 
 `tests/` 覆盖了 `domain` 与 `services` 两层，浏览器能力用 `vi.stubGlobal` 打桩；另有一组针对**构建产物结构**的静态断言：
 
-| 测试文件              | 覆盖内容                                                                      |
-| --------------------- | ----------------------------------------------------------------------------- |
-| `linkFormat.test.ts`  | 5 种格式输出、Markdown/HTML 转义边界、`isLinkFormat` 含原型键                 |
-| `i18n.test.ts`        | 5 语言文案完整性与占位符一致性、`t()` 插值、`detectLocale()` 探测、目录名映射 |
-| `errors.test.ts`      | 5 个错误码 × 5 语言可翻译、无残留占位符、普通 Error 兜底                      |
-| `storage.test.ts`     | 一次读取全部键、逐项校验回退、首装语言探测、读取失败兜底、写入失败抛错        |
-| `currentPage.test.ts` | 标题压缩空白、空标题回退主机名、受保护页面抛错                                |
-| `clipboard.test.ts`   | 写入成功/被拒、缺少 Clipboard API、非字符串参数                               |
-| `settings.test.ts`    | 默认设置结构与取值                                                            |
-| `manifest.test.ts`    | MV3、`__MSG__` 与 `_locales` 键对齐、`default_locale`、权限白名单、图标与入口 |
+| 测试文件              | 覆盖内容                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------- |
+| `linkFormat.test.ts`  | 5 种格式输出、Markdown/HTML 转义边界、`isLinkFormat` 含原型键                                     |
+| `i18n.test.ts`        | 5 语言文案完整性与占位符一致性、`t()` 插值、`detectLocale()` 探测、目录名映射                     |
+| `errors.test.ts`      | 5 个错误码 × 5 语言可翻译、无残留占位符、普通 Error 兜底                                          |
+| `storage.test.ts`     | 一次读取全部键、逐项校验回退、首装语言探测、读取失败兜底、写入失败抛错                            |
+| `currentPage.test.ts` | 标题压缩空白、空标题回退主机名、受保护页面抛错                                                    |
+| `clipboard.test.ts`   | 写入成功/被拒、缺少 Clipboard API、非字符串参数                                                   |
+| `settings.test.ts`    | 默认设置结构与取值                                                                                |
+| `manifest.test.ts`    | MV3、`__MSG__` 与 `_locales` 键对齐、`default_locale`、权限白名单、图标与入口、版本占位与构建注入 |
 
 `manifest.test.ts` 直接读 `src/public/`，改 manifest 时最容易犯的三类错误——漏翻某个语言的键、多申请一个权限、图标或弹窗路径写错——都会在 CI 里直接变红，而不是等加载扩展时才发现。
 
@@ -152,6 +153,7 @@ copy-markdown-link/
 │   │       ├── localize.ts      # 把文案表写到 data-i18n / placeholder / aria-label
 │   │       ├── feedback.ts      # 状态提示 / 预览的显示与隐藏
 │   │       ├── settingsForm.ts  # 语言与格式下拉框、前后缀表单的渲染与回读
+│   │       ├── motion.ts        # GSAP + canvas-confetti 动效：入场、复制反馈、菜单
 │   │       └── popupApp.ts      # 启动、切换语言与复制主流程编排
 │   └── public/
 │       ├── manifest.json        # 扩展清单（version 由构建从 package.json 注入）
@@ -169,7 +171,10 @@ copy-markdown-link/
 ├── dist/                        # 构建产物（已 gitignore）
 ├── release/                     # 发布 zip（已 gitignore）
 ├── scripts/package.mjs          # 把 dist 打成 Web Store 可上传的 zip
+├── scripts/release-notes.mjs    # 按提交前缀归类生成 Release 说明
+├── LICENSE                      # MIT
 ├── .github/workflows/ci.yml     # 持续集成：类型 / 代码 / 测试 / 格式 / 构建
+├── .github/workflows/release.yml # 推 v* 标签：校验版本一致、构建、发 Release
 ├── eslint.config.mjs            # ESLint 扁平配置（src 开启类型感知规则）
 ├── vitest.config.ts             # 测试配置（node 环境 + @ 别名）
 ├── vite.config.ts               # 单入口（popup）、构建时注入 manifest 版本、@ 路径别名

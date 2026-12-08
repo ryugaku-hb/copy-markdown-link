@@ -54,7 +54,8 @@ function readPackageVersion(): string {
 /**
  * 构建时把 `package.json` 的版本号写入 `dist/manifest.json`。
  *
- * `src/public/manifest.json` 里的 version 因此只是占位值，改版本只需
+ * `src/public/manifest.json` 里的 version 固定写成占位值 `0.0.0`（manifest
+ * 里不能加注释，用这个约定值表示「此处不参与发布」），改版本只需
  * `npm version patch|minor|major`，不用再手动同步两处。
  *
  * @returns Vite 插件对象，仅在 `vite build` 阶段生效。
