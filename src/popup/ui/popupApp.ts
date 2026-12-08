@@ -6,7 +6,8 @@
  */
 
 import { localizeError } from "@/domain/errors";
-import { DEFAULT_LOCALE, isLocale, Locale, t } from "@/domain/i18n";
+import type { Locale } from "@/domain/i18n";
+import { DEFAULT_LOCALE, isLocale, t } from "@/domain/i18n";
 import { linkFormats } from "@/domain/linkFormat";
 import { copyText } from "@/services/clipboard";
 import { getCurrentPageInfo } from "@/services/currentPage";

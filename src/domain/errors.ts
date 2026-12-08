@@ -5,7 +5,8 @@
  * 这样同一个错误在任何语言下都能正确展示，而不必把中文写死在服务层。
  */
 
-import { Locale, MessageKey, t } from "./i18n";
+import type { Locale, MessageKey } from "./i18n";
+import { t } from "./i18n";
 
 /**
  * 可翻译的错误码。

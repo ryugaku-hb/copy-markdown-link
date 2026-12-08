@@ -35,6 +35,24 @@ export const LOCALE_NAMES: Record<Locale, string> = {
 };
 
 /**
+ * 各界面语言在 Chrome `_locales` 目录里对应的目录名。
+ *
+ * 扩展元信息（`chrome://extensions` 与商店里的名称、描述）由 Chrome 原生的
+ * `__MSG_...__` 机制渲染，目录名用下划线写法而非 BCP 47 连字符写法，
+ * 这张表是两套语言标识之间的唯一映射，`_locales` 一致性测试也依赖它。
+ *
+ * @example
+ * CHROME_LOCALES["zh-CN"]; // => "zh_CN"
+ */
+export const CHROME_LOCALES: Record<Locale, string> = {
+  "zh-CN": "zh_CN",
+  "zh-TW": "zh_TW",
+  en: "en",
+  ja: "ja",
+  ko: "ko",
+};
+
+/**
  * 全部界面文案的键集合。
  *
  * 以简体中文为基准定义，`MESSAGES` 的类型为 `Record<Locale, Messages>`，
@@ -236,6 +254,44 @@ export function isMessageKey(value: unknown): value is MessageKey {
     typeof value === "string" &&
     Object.prototype.hasOwnProperty.call(MESSAGES[DEFAULT_LOCALE], value)
   );
+}
+
+/**
+ * 根据浏览器界面语言猜一个受支持的界面语言。
+ *
+ * 用在“从未选过语言”的首次安装场景：让日韩英用户第一次打开弹窗就是母语，
+ * 而不是从简体中文开始再自己找地球图标。匹配只看主语言标签，
+ * 繁体中文按地区（台湾 / 香港 / 澳门）或 `Hant` 标记单独识别。
+ *
+ * @param language - 浏览器语言标签，通常来自 `chrome.i18n.getUILanguage()`
+ *   或 `navigator.language`，形如 `zh-CN`、`zh_Hant_TW`、`ja-JP`。
+ * @returns 匹配到的界面语言；无法识别或为空时回退到 `DEFAULT_LOCALE`。
+ * @example
+ * detectLocale("ja-JP");    // => "ja"
+ * detectLocale("zh-HK");    // => "zh-TW"
+ * detectLocale("fr-FR");    // => "zh-CN"
+ * detectLocale(undefined);  // => "zh-CN"
+ */
+export function detectLocale(language: string | undefined | null): Locale {
+  // 统一成小写、连字符写法，兼容 `zh_Hans_CN` 这类下划线标签。
+  const tag = (language ?? "").trim().toLowerCase().replace(/_/g, "-");
+  if (tag === "") return DEFAULT_LOCALE;
+
+  const [primary] = tag.split("-");
+
+  switch (primary) {
+    case "zh":
+      // 台湾、香港、澳门以及显式声明 Hant 的标签都归到繁體中文。
+      return /hant|tw|hk|mo/.test(tag) ? "zh-TW" : "zh-CN";
+    case "ja":
+      return "ja";
+    case "ko":
+      return "ko";
+    case "en":
+      return "en";
+    default:
+      return DEFAULT_LOCALE;
+  }
 }
 
 /**

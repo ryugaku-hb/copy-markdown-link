@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Markdownリンクをコピー"
+  },
+  "extDescription": {
+    "message": "現在のページをワンクリックで Markdown リンクとしてコピーし、メモやチャットに貼り付けられます。"
+  },
+  "actionTitle": {
+    "message": "Markdownリンクをコピー"
+  }
+}

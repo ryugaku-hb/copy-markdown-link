@@ -6,7 +6,8 @@
  * 这样 HTML 里不散落硬编码字符串，新增语言只需在文案表里补一份。
  */
 
-import { isMessageKey, Locale, t } from "@/domain/i18n";
+import type { Locale } from "@/domain/i18n";
+import { isMessageKey, t } from "@/domain/i18n";
 
 /**
  * 按指定语言刷新页面上的全部静态文案。

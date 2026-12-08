@@ -20,6 +20,7 @@
 
 - **前缀 / 后缀**：给结果加固定装饰，例如前缀 `★ `、后缀 ` 🔗`
 - **五种界面语言**：简体中文（默认）、繁體中文、English、日本語、한국어。点弹窗右上角的地球图标（🌐）弹出语言菜单，选择后立即生效
+- **首次安装自动匹配语言**：从没选过语言时，按浏览器界面语言（`chrome.i18n.getUILanguage()`）猜一个；扩展自身的名称与描述也用 Chrome 原生 `_locales` 本地化，`chrome://extensions` 列表和商店页跟着浏览器语言走。手动选过语言后完全以存储为准
 - **设置本地保存**：格式、前缀、后缀、界面语言存在 `chrome.storage.local`，不上传任何数据
 - **权限最小化**：只用 `activeTab` 临时读取当前标签页的标题和 URL，不申请任何全站读取权限；另需 `clipboardWrite`（写剪贴板）和 `storage`（存设置）
 
@@ -46,6 +47,12 @@ npm run package
 # 类型检查（tsc --noEmit，不产出文件）
 npm run typecheck
 
+# 代码质量检查（ESLint，不打日志改代码）
+npm run lint
+
+# 同上，并自动修复可修的项
+npm run lint:fix
+
 # 运行单元测试（Vitest，跑一次）
 npm test
 
@@ -59,16 +66,18 @@ npm run format
 | 命令                 | 作用                                                                             |
 | -------------------- | -------------------------------------------------------------------------------- |
 | `npm run dev`        | Vite 开发服务器，改代码即时热更新                                                |
-| `npm run build`      | 打包到 `dist/`，同时复制 `src/public/` 下的 manifest 和图标                      |
+| `npm run build`      | 打包到 `dist/`，同时复制 `src/public/` 下的 manifest、图标与 `_locales`          |
 | `npm run package`    | 构建后把 `dist/` 压成 `release/copy-markdown-link-<version>.zip`，可直接上传商店 |
 | `npm run typecheck`  | 只做类型检查（含 `tests/`、`vite.config.ts`），适合提交前跑一遍                  |
+| `npm run lint`       | ESLint（扁平配置，`src` 开启类型感知规则），代码质量不过就报错                   |
+| `npm run lint:fix`   | 同 `lint`，并自动修复可修的项（如 `import type`、未使用变量）                    |
 | `npm test`           | Vitest 跑一次全部单元测试                                                        |
 | `npm run test:watch` | Vitest 监听模式，改代码自动重跑                                                  |
 | `npm run format`     | 按 `.prettierrc` + `.prettierignore` 统一格式（含 import 自动排序）              |
 
 ### 持续集成
 
-`.github/workflows/ci.yml` 会在每次 push 和每个 PR 上依次执行：`npm ci` → `npm run typecheck` → `npm test` → `npx prettier --check .` → `npm run build`。任一步失败即为红灯，不必靠本地记得手动跑。
+`.github/workflows/ci.yml` 会在每次 push 和每个 PR 上依次执行：`npm ci` → `npm run typecheck` → `npm run lint` → `npm test` → `npx prettier --check .` → `npm run build`。任一步失败即为红灯，不必靠本地记得手动跑。分工上，**ESLint 管代码质量**（未 await 的 Promise、未使用变量、`import type` 等），**Prettier 管格式**，两者不重叠。
 
 ### 发布打包
 
@@ -85,21 +94,24 @@ git tag v1.1.4
 git push && git push origin v1.1.4       # 推标签即触发发布
 ```
 
-工作流会校验「tag 名」与 `package.json` 的 version 是否一致（不一致直接失败），再跑类型检查和测试，最后构建、打包并把 zip 附到 Release。说明由 `scripts/release-notes.mjs` 按提交前缀归类生成：`feat:` → 新功能、`fix:` → 修复、`docs:` → 文档，依次类推，末尾附上一版本到本版本的完整对比链接。发布记录见仓库的 **Releases** 页面。
+工作流会校验「tag 名」与 `package.json` 的 version 是否一致（不一致直接失败），再跑类型检查、代码检查与测试，最后构建、打包并把 zip 附到 Release。说明由 `scripts/release-notes.mjs` 按提交前缀归类生成：`feat:` → 新功能、`fix:` → 修复、`docs:` → 文档，依次类推，末尾附上一版本到本版本的完整对比链接。发布记录见仓库的 **Releases** 页面。
 
 ### 测试范围
 
-`tests/` 覆盖了 `domain` 与 `services` 两层，浏览器能力用 `vi.stubGlobal` 打桩：
+`tests/` 覆盖了 `domain` 与 `services` 两层，浏览器能力用 `vi.stubGlobal` 打桩；另有一组针对**构建产物结构**的静态断言：
 
-| 测试文件              | 覆盖内容                                                      |
-| --------------------- | ------------------------------------------------------------- |
-| `linkFormat.test.ts`  | 5 种格式输出、Markdown/HTML 转义边界、`isLinkFormat` 含原型键 |
-| `i18n.test.ts`        | 5 语言文案完整性与占位符一致性、`t()` 插值、语言/文案键守卫   |
-| `errors.test.ts`      | 5 个错误码 × 5 语言可翻译、无残留占位符、普通 Error 兜底      |
-| `storage.test.ts`     | 默认值、逐项校验回退、读取失败兜底、写入失败抛 `AppError`     |
-| `currentPage.test.ts` | 标题压缩空白、空标题回退主机名、受保护页面抛错                |
-| `clipboard.test.ts`   | 写入成功/被拒、缺少 Clipboard API、非字符串参数               |
-| `settings.test.ts`    | 默认设置结构与取值                                            |
+| 测试文件              | 覆盖内容                                                                      |
+| --------------------- | ----------------------------------------------------------------------------- |
+| `linkFormat.test.ts`  | 5 种格式输出、Markdown/HTML 转义边界、`isLinkFormat` 含原型键                 |
+| `i18n.test.ts`        | 5 语言文案完整性与占位符一致性、`t()` 插值、`detectLocale()` 探测、目录名映射 |
+| `errors.test.ts`      | 5 个错误码 × 5 语言可翻译、无残留占位符、普通 Error 兜底                      |
+| `storage.test.ts`     | 一次读取全部键、逐项校验回退、首装语言探测、读取失败兜底、写入失败抛错        |
+| `currentPage.test.ts` | 标题压缩空白、空标题回退主机名、受保护页面抛错                                |
+| `clipboard.test.ts`   | 写入成功/被拒、缺少 Clipboard API、非字符串参数                               |
+| `settings.test.ts`    | 默认设置结构与取值                                                            |
+| `manifest.test.ts`    | MV3、`__MSG__` 与 `_locales` 键对齐、`default_locale`、权限白名单、图标与入口 |
+
+`manifest.test.ts` 直接读 `src/public/`，改 manifest 时最容易犯的三类错误——漏翻某个语言的键、多申请一个权限、图标或弹窗路径写错——都会在 CI 里直接变红，而不是等加载扩展时才发现。
 
 UI 层（DOM 渲染、点击交互）暂未纳入自动测试，仍靠手动加载扩展验证。
 
@@ -141,19 +153,22 @@ copy-markdown-link/
 │   │       └── popupApp.ts      # 启动、切换语言与复制主流程编排
 │   └── public/
 │       ├── manifest.json        # 扩展清单（version 由构建从 package.json 注入）
+│       ├── _locales/            # Chrome 原生 i18n：五语言的名称 / 描述 / 按钮标题
 │       └── icons/               # 16 / 32 / 48 / 128 px 图标
-├── tests/                       # Vitest 单元测试（domain + services）
+├── tests/                       # Vitest 单元测试（domain + services + manifest 结构）
 │   ├── linkFormat.test.ts       # 格式输出与转义边界
-│   ├── i18n.test.ts             # 五语言文案完整性
+│   ├── i18n.test.ts             # 五语言文案完整性与语言探测
 │   ├── errors.test.ts           # 错误码 × 语言的翻译
-│   ├── storage.test.ts          # 设置读写、校验与失败兜底
+│   ├── storage.test.ts          # 设置读写、校验、首装语言探测与失败兜底
 │   ├── currentPage.test.ts      # 标签页信息与标题规整
 │   ├── clipboard.test.ts        # 剪贴板成功/失败分支
-│   └── settings.test.ts         # 默认设置
+│   ├── settings.test.ts         # 默认设置
+│   └── manifest.test.ts         # manifest 结构、_locales 对齐与权限白名单
 ├── dist/                        # 构建产物（已 gitignore）
 ├── release/                     # 发布 zip（已 gitignore）
 ├── scripts/package.mjs          # 把 dist 打成 Web Store 可上传的 zip
-├── .github/workflows/ci.yml     # 持续集成：类型检查 / 测试 / 格式 / 构建
+├── .github/workflows/ci.yml     # 持续集成：类型 / 代码 / 测试 / 格式 / 构建
+├── eslint.config.mjs            # ESLint 扁平配置（src 开启类型感知规则）
 ├── vitest.config.ts             # 测试配置（node 环境 + @ 别名）
 ├── vite.config.ts               # 单入口（popup）、构建时注入 manifest 版本、@ 路径别名
 ├── tsconfig.json                # strict 模式、@/* 路径映射
@@ -172,11 +187,12 @@ copy-markdown-link/
 | 日语     | `ja`    | 日本語     |
 | 韩语     | `ko`    | 한국어     |
 
-- **默认语言**：简体中文。首次安装、或存储里的值非法时都回退到 `zh-CN`
+- **默认语言**：从没选过语言时，按浏览器界面语言猜一次——`chrome.i18n.getUILanguage()` 取到 `zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant` 归为繁體中文，其余按主语言标签匹配 `ja` / `ko` / `en` / `zh`；识别不出（如 `fr-FR`）或存储里的值非法时回退到简体中文
+- **存储优先**：`chrome.storage.local` 里一旦有合法的 `locale` 就以它为准（切换语言时立即写入，点「复制链接」时也会连同其他设置一起落盘），此后浏览器语言变化不再影响界面
 - **切换位置**：弹窗标题行右侧的地球图标（🌐）。点击后在小面板里列出五种语言（原生单选框，支持方向键切换），选中即应用并收起面板；点击面板外部或按 Esc 也会收起。图标只有 24px，且与标题同行，不会挤压副标题或主流程的布局
 - **持久化**：切换语言后立即写入 `chrome.storage.local` 的 `locale` 字段，下次打开弹窗按保存值渲染；前后缀仍保持「点击复制时才保存」的懒保存策略
 - **实现方式**：`domain/i18n.ts` 维护五份文案表，HTML 用 `data-i18n` / `data-i18n-placeholder` / `data-i18n-aria-label` 标记，`ui/localize.ts` 负责写回 DOM；服务层抛 `AppError` 错误码，由 `localizeError()` 按当前语言翻译，因此错误提示也会跟随语言变化
-- **扩展名称与描述**（`chrome://extensions` 列表里显示的那两行）暂未本地化，那部分需要 Chrome 原生的 `_locales` 机制，与弹窗内的语言选择是两套体系
+- **扩展名称与描述**：`src/public/_locales/<语言>/messages.json` 提供五语言文案，manifest 用 `__MSG_extName__` / `__MSG_extDescription__` / `__MSG_actionTitle__` 引用，`chrome://extensions` 列表、右键菜单与商店页由 Chrome 按浏览器语言自动选择。`default_locale` 为 `zh_CN`，未被覆盖的语言显示简体中文。两套体系靠 `domain/i18n.ts` 的 `CHROME_LOCALES`（`zh-CN` ↔ `zh_CN`）对齐，`manifest.test.ts` 会校验目录集合与键集合完全一致
 
 ## 7. 权限说明
 
@@ -192,7 +208,8 @@ copy-markdown-link/
 
 - `chrome://`、`edge://`、`about:`、扩展商店等受保护页面无法读取内容，会提示复制失败
 - 前缀 / 后缀是在点击「复制链接」时写入存储的，改完直接关闭弹窗不会保存；界面语言则是切换即保存
-- 弹窗打开时会先渲染一份简体中文静态文本，脚本执行后立刻替换为已保存语言，非中文用户可能看到极短闪动
+- 弹窗打开时会先渲染一份简体中文静态文本，脚本执行后立刻替换为目标语言（已保存的，或按浏览器语言探测出的），非中文用户可能看到极短闪动
+- `_locales` 的 `default_locale` 是 `zh_CN`：浏览器语言不在支持的五种之内时，扩展名与描述显示简体中文。若更希望这类用户看到英文，把 `default_locale` 改成 `en` 即可（但需与 `DEFAULT_LOCALE` 保持一致，`manifest.test.ts` 会拦住不一致的改动）
 
 ## 9. License
 

@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "複製 Markdown 連結"
+  },
+  "extDescription": {
+    "message": "一鍵把目前頁面複製成 Markdown 連結，貼到筆記、文件或聊天視窗即可。"
+  },
+  "actionTitle": {
+    "message": "複製 Markdown 連結"
+  }
+}

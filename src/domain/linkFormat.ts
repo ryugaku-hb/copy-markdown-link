@@ -65,7 +65,8 @@ export interface LinkFormat {
  * escapeMarkdownText("a[b]c"); // => "a\[b\]c"
  */
 function escapeMarkdownText(text: string): string {
-  return text.replace(/[\\\[\]]/g, "\\$&");
+  // 字符类里的 `[` 无需转义，`\]` 必须转义，否则会提前闭合字符类。
+  return text.replace(/[\\[\]]/g, "\\$&");
 }
 
 /**

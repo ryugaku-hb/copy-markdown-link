@@ -26,6 +26,10 @@ jobs:
       - name: 类型检查
         run: npm run typecheck
 
+      # ESLint 负责代码质量（未 await 的 Promise、未使用变量等），格式交给 Prettier。
+      - name: 代码检查
+        run: npm run lint
+
       - name: 单元测试
         run: npm test
 

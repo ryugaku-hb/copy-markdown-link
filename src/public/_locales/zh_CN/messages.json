@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "复制 Markdown 链接"
+  },
+  "extDescription": {
+    "message": "一键把当前页面复制成 Markdown 链接，粘贴到笔记、文档或聊天窗口即可。"
+  },
+  "actionTitle": {
+    "message": "复制 Markdown 链接"
+  }
+}

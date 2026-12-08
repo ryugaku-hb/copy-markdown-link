@@ -6,7 +6,8 @@
  */
 
 import { AppError } from "@/domain/errors";
-import { DEFAULT_LOCALE, Locale, LOCALE_NAMES } from "@/domain/i18n";
+import type { Locale } from "@/domain/i18n";
+import { DEFAULT_LOCALE, LOCALE_NAMES } from "@/domain/i18n";
 import { isLinkFormat, linkFormats } from "@/domain/linkFormat";
 import type { Settings } from "@/domain/settings";
 import { elements } from "./elements";

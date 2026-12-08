@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Copy Markdown Link"
+  },
+  "extDescription": {
+    "message": "Copy the current page as a Markdown link in one click, ready to paste into notes, docs, or chat."
+  },
+  "actionTitle": {
+    "message": "Copy Markdown Link"
+  }
+}

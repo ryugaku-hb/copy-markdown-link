@@ -6,9 +6,32 @@
  */
 
 import { AppError } from "@/domain/errors";
-import { DEFAULT_LOCALE, isLocale } from "@/domain/i18n";
+import { detectLocale, isLocale } from "@/domain/i18n";
 import { DEFAULT_LINK_FORMAT, isLinkFormat } from "@/domain/linkFormat";
-import { DEFAULT_SETTINGS, Settings } from "@/domain/settings";
+import type { Settings } from "@/domain/settings";
+import { DEFAULT_SETTINGS } from "@/domain/settings";
+
+/**
+ * 读取浏览器界面语言，用于首次安装时猜一个默认界面语言。
+ *
+ * 扩展页面里 `chrome.i18n` 一定存在，优先用它（Chrome 官方推荐，
+ * 直接反映浏览器 UI 语言）；在 `npm run dev` 的普通网页预览里没有该 API，
+ * 退回 `navigator.language`，两者都拿不到时返回空字符串。
+ *
+ * @returns 形如 `zh-CN`、`ja-JP` 的语言标签，可能为空字符串。
+ * @example
+ * getPreferredLanguage(); // => "zh-CN"
+ */
+function getPreferredLanguage(): string {
+  try {
+    const uiLanguage = chrome.i18n?.getUILanguage?.();
+    if (typeof uiLanguage === "string" && uiLanguage !== "") return uiLanguage;
+  } catch {
+    // 非扩展页面没有 chrome.i18n 命名空间，走下面的 navigator 兜底。
+  }
+
+  return typeof navigator === "undefined" ? "" : (navigator.language ?? "");
+}
 
 /**
  * 存储管理器，对外暴露整份设置的读取与保存。
@@ -17,23 +40,20 @@ export const storage = {
   /**
    * 一次读取全部设置。
    *
-   * `chrome.storage.local.get` 支持传入默认值对象：缺失的键会自动补上默认值，
-   * 因此一次 IPC 就能拿到完整设置，而不是每项各读一次。
+   * 用 `get(null)` 一次性取回整个 storage，而不是按 key 逐个读：
+   * 既只付一次 IPC，也让我们能区分“从未存过语言”（交给浏览器语言探测）
+   * 和“用户明确选了简体中文”，后者必须原样尊重。
    *
    * @returns 校验后的完整设置；读取失败时回退为默认设置。
    * @example
    * const settings = await storage.getSettings();
-   * // => { prefix: "", suffix: "", linkFormat: "markdown", locale: "zh-CN" }
+   * // 首次安装（浏览器语言 ja-JP）=> { prefix: "", suffix: "", linkFormat: "markdown", locale: "ja" }
    */
   async getSettings(): Promise<Settings> {
     try {
-      // 传入对象字面量作为默认值：缺失的键由 chrome.storage 自动补齐。
-      const stored = await chrome.storage.local.get({
-        prefix: DEFAULT_SETTINGS.prefix,
-        suffix: DEFAULT_SETTINGS.suffix,
-        linkFormat: DEFAULT_SETTINGS.linkFormat,
-        locale: DEFAULT_SETTINGS.locale,
-      });
+      // 标注成 Record 而不是依赖 chrome 的 any 索引签名，后续逐项校验才有类型保护。
+      const stored: Record<string, unknown> =
+        await chrome.storage.local.get(null);
 
       // 存储值可能来自旧版本或被手动改动，逐项校验后再返回。
       return {
@@ -48,7 +68,10 @@ export const storage = {
         linkFormat: isLinkFormat(stored.linkFormat)
           ? stored.linkFormat
           : DEFAULT_LINK_FORMAT,
-        locale: isLocale(stored.locale) ? stored.locale : DEFAULT_LOCALE,
+        // 从未选过语言时按浏览器语言猜一次，用户选过就完全以存储为准。
+        locale: isLocale(stored.locale)
+          ? stored.locale
+          : detectLocale(getPreferredLanguage()),
       };
     } catch (error: unknown) {
       console.error("读取设置失败，使用默认设置:", error);

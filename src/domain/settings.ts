@@ -5,8 +5,10 @@
  * 不包含任何读写逻辑。
  */
 
-import { DEFAULT_LOCALE, Locale } from "./i18n";
-import { DEFAULT_LINK_FORMAT, LinkFormatType } from "./linkFormat";
+import type { Locale } from "./i18n";
+import { DEFAULT_LOCALE } from "./i18n";
+import type { LinkFormatType } from "./linkFormat";
+import { DEFAULT_LINK_FORMAT } from "./linkFormat";
 
 /**
  * 用户设置项结构，对应存储中的一份完整设置。

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import type { Locale } from "@/domain/i18n";
 import {
+  CHROME_LOCALES,
   DEFAULT_LOCALE,
+  detectLocale,
   isLocale,
   isMessageKey,
   LOCALE_NAMES,
@@ -29,6 +31,47 @@ describe("语言元信息", () => {
 
   it("每种语言的显示名都非空", () => {
     expect(Object.values(LOCALE_NAMES).every((name) => name.trim())).toBe(true);
+  });
+
+  it("_locales 目录名与语言一一对应，且使用下划线写法", () => {
+    expect(Object.keys(CHROME_LOCALES)).toEqual(Object.keys(LOCALE_NAMES));
+    expect(Object.values(CHROME_LOCALES)).toEqual([
+      "zh_CN",
+      "zh_TW",
+      "en",
+      "ja",
+      "ko",
+    ]);
+  });
+});
+
+describe("detectLocale()", () => {
+  it("按主语言标签匹配", () => {
+    expect(detectLocale("en-US")).toBe("en");
+    expect(detectLocale("ja-JP")).toBe("ja");
+    expect(detectLocale("ko-KR")).toBe("ko");
+    expect(detectLocale("zh-CN")).toBe("zh-CN");
+  });
+
+  it("繁体地区与 Hant 标记都归到繁體中文", () => {
+    expect(detectLocale("zh-TW")).toBe("zh-TW");
+    expect(detectLocale("zh-HK")).toBe("zh-TW");
+    expect(detectLocale("zh-MO")).toBe("zh-TW");
+    expect(detectLocale("zh-Hant")).toBe("zh-TW");
+    expect(detectLocale("zh_Hant_TW")).toBe("zh-TW");
+    expect(detectLocale("zh-Hans-CN")).toBe("zh-CN");
+  });
+
+  it("无法识别时回退到默认语言", () => {
+    expect(detectLocale("fr-FR")).toBe(DEFAULT_LOCALE);
+    expect(detectLocale("")).toBe(DEFAULT_LOCALE);
+    expect(detectLocale(undefined)).toBe(DEFAULT_LOCALE);
+    expect(detectLocale(null)).toBe(DEFAULT_LOCALE);
+  });
+
+  it("大小写与下划线写法都能识别", () => {
+    expect(detectLocale("EN_us")).toBe("en");
+    expect(detectLocale("zh_cn")).toBe("zh-CN");
   });
 });
 
