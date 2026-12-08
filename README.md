@@ -22,6 +22,7 @@
 - **五种界面语言**：简体中文（默认）、繁體中文、English、日本語、한국어。点弹窗右上角的地球图标（🌐）弹出语言菜单，选择后立即生效
 - **首次安装自动匹配语言**：从没选过语言时，按浏览器界面语言（`chrome.i18n.getUILanguage()`）猜一个；扩展自身的名称与描述也用 Chrome 原生 `_locales` 本地化，`chrome://extensions` 列表和商店页跟着浏览器语言走。手动选过语言后完全以存储为准
 - **设置本地保存**：格式、前缀、后缀、界面语言存在 `chrome.storage.local`，不上传任何数据
+- **版本号可见**：弹窗底部居中显示 `v1.1.5` 这样的当前版本（上方一条细分隔线），取自 `package.json`，构建时由 Vite `define` 编译成字面量；点过一次「复制链接」后，版本号连同分隔线一起收起，把空间让给状态与预览
 - **权限最小化**：只用 `activeTab` 临时读取当前标签页的标题和 URL，不申请任何全站读取权限；另需 `clipboardWrite`（写剪贴板）和 `storage`（存设置）
 
 ## 2. 环境要求
@@ -136,7 +137,8 @@ copy-markdown-link/
 │   │   ├── i18n.ts              # 五语言文案表、语言守卫与占位符插值
 │   │   ├── errors.ts            # AppError 错误码与按语言翻译
 │   │   ├── linkFormat.ts        # 链接格式注册表、转义规则、类型守卫
-│   │   └── settings.ts          # 设置结构与默认值
+│   │   ├── settings.ts          # 设置结构与默认值
+│   │   └── version.ts           # 版本号（构建时由 Vite define 注入）
 │   ├── services/                # 浏览器能力层：对 chrome API 做薄封装
 │   │   ├── clipboard.ts         # Clipboard API（失败抛 AppError，不吞异常）
 │   │   ├── currentPage.ts       # 读取活动标签页 title / url

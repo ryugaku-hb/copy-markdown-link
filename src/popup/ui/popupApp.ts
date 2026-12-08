@@ -9,6 +9,7 @@ import { localizeError } from "@/domain/errors";
 import type { Locale } from "@/domain/i18n";
 import { DEFAULT_LOCALE, isLocale, t } from "@/domain/i18n";
 import { linkFormats } from "@/domain/linkFormat";
+import { APP_VERSION } from "@/domain/version";
 import { copyText } from "@/services/clipboard";
 import { getCurrentPageInfo } from "@/services/currentPage";
 import { storage } from "@/services/storage";
@@ -32,7 +33,7 @@ export class PopupApp {
   /**
    * 启动应用。
    *
-   * 顺序：读取设置 → 渲染语言菜单与格式选项 → 应用界面语言 → 回填表单 → 绑定事件。
+   * 顺序：填版本号 → 读取设置 → 渲染语言菜单与格式选项 → 应用界面语言 → 回填表单 → 绑定事件。
    * 初始化过程中的错误会以状态提示和预览的形式反馈，不会向外抛出。
    *
    * @returns 初始化完成后 resolve，无返回值。
@@ -41,6 +42,9 @@ export class PopupApp {
    * await popupApp.init();
    */
   async init(): Promise<void> {
+    // 版本号与语言、设置都无关，先填上：即使随后读存储失败也能正常显示。
+    elements.version.textContent = `v${APP_VERSION}`;
+
     try {
       const settings = await storage.getSettings();
       this.locale = settings.locale;
@@ -169,7 +173,7 @@ export class PopupApp {
   /**
    * 处理复制按钮点击。
    *
-   * 流程：读取表单 → 懒保存设置 → 读取当前页 → 生成链接文本 →
+   * 流程：收起版本号 → 读取表单 → 懒保存设置 → 读取当前页 → 生成链接文本 →
    * 写入剪贴板 → 展示成功提示与预览。
    * 任一步失败都会展示当前语言下的错误状态，并在预览区给出具体原因。
    *
@@ -178,6 +182,10 @@ export class PopupApp {
    * // 私有方法，仅由 init() 中绑定的按钮点击事件调用。
    */
   private async handleCopy(): Promise<void> {
+    // 点过一次复制后，底部已有状态与预览，版本号（连同分隔线）随之收掉，
+    // 既减少噪音，也让弹窗在出结果后不再多占一行高度。
+    elements.version.classList.add("hidden");
+
     try {
       const settings = settingsForm.readSettings();
       this.locale = settings.locale;

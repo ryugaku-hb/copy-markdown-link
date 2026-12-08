@@ -51,4 +51,6 @@ export const elements = {
   status: getEl<HTMLDivElement>("status"),
   /** 预览区域，显示即将复制的最终文本。 */
   preview: getEl<HTMLDivElement>("preview"),
+  /** 版本号，文本在启动时由 `PopupApp.init` 填入。 */
+  version: getEl<HTMLParagraphElement>("version"),
 };

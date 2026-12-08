@@ -331,6 +331,25 @@ select.field-control {
   word-break: break-all;
 }
 
+/* ============================ 版本号 ============================ */
+
+/*
+ * 底部居中，用一条细分隔线与上面的预览区分开。
+ *
+ * 卡片是 flex + gap 布局，margin-top 在 gap 基础上再加 2px，
+ * 让分隔线离预览区稍远一点，避免看起来粘在预览框上。
+ */
+.version {
+  margin: 2px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
 /*
  * 显示/隐藏开关。
  *

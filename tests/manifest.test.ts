@@ -207,4 +207,13 @@ describe("图标与弹窗入口", () => {
       statSync(join(srcDir, manifest.action.default_popup)),
     ).not.toThrow();
   });
+
+  it("弹窗页面包含版本号元素（缺了会在启动时抛错）", () => {
+    const html = readFileSync(
+      join(srcDir, manifest.action.default_popup),
+      "utf-8",
+    );
+
+    expect(html).toContain('id="version"');
+  });
 });

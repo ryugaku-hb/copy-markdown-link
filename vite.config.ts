@@ -95,6 +95,17 @@ export default defineConfig({
   root: "src",
 
   /**
+   * 构建期常量替换。
+   *
+   * 版本号同样以 `package.json` 为唯一来源，这里把它编译成字面量，
+   * 弹窗就能在运行时直接显示，不必再去读 manifest 或发起请求。
+   * `npm run dev` 下同样生效，因此调试样式时也能看到真实版本号。
+   */
+  define: {
+    __APP_VERSION__: JSON.stringify(readPackageVersion()),
+  },
+
+  /**
    * 构建配置。
    */
   build: {
