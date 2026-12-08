@@ -16,6 +16,14 @@ import { storage } from "@/services/storage";
 import { elements } from "./elements";
 import { feedback } from "./feedback";
 import { applyLocale } from "./localize";
+import {
+  playCopyFailure,
+  playCopySuccess,
+  playIntro,
+  playLocaleSwap,
+  playMenuClose,
+  playMenuOpen,
+} from "./motion";
 import { settingsForm } from "./settingsForm";
 
 /**
@@ -55,6 +63,10 @@ export class PopupApp {
       settingsForm.applySettings(settings);
 
       this.bindEvents();
+
+      // 初始化全部完成后再放动画：文案、菜单、表单都已就位，
+      // 入场时不会出现“先显示中文又切成英文”的二次跳动。
+      playIntro();
     } catch (error: unknown) {
       feedback.showStatus(t(this.locale, "statusInitFailed"), "warning");
       feedback.showPreview(localizeError(error, this.locale));
@@ -119,9 +131,25 @@ export class PopupApp {
    * this.toggleLocaleMenu(false); // 关闭
    */
   private toggleLocaleMenu(open: boolean = !this.menuOpen): void {
+    // 状态没变就直接返回：点击外部、按 Esc 都会重复调用关闭，
+    // 不加这个判断会让每次点击都重放一遍收起动画。
+    if (open === this.menuOpen) return;
+
     this.menuOpen = open;
-    elements.localeMenu.classList.toggle("hidden", !open);
     elements.localeBtn.setAttribute("aria-expanded", String(open));
+
+    if (open) {
+      // 先摘掉 display:none，元素才有尺寸可供动画。
+      elements.localeMenu.classList.remove("hidden");
+      playMenuOpen(elements.localeMenu);
+      return;
+    }
+
+    playMenuClose(elements.localeMenu, () => {
+      // 收起动画 130ms 内用户可能又点开了菜单，
+      // 这里再确认一次状态，避免把刚打开的菜单重新藏起来。
+      if (!this.menuOpen) elements.localeMenu.classList.add("hidden");
+    });
   }
 
   /**
@@ -161,6 +189,8 @@ export class PopupApp {
       this.locale = locale;
 
       applyLocale(this.locale);
+      // 文案是硬替换的，补一段淡入，避免整页文字“闪一下”。
+      playLocaleSwap();
       feedback.hideStatus();
       feedback.hidePreview();
 
@@ -201,9 +231,11 @@ export class PopupApp {
 
       feedback.showStatus(t(this.locale, "statusCopied"), "success");
       feedback.showPreview(finalText);
+      playCopySuccess(elements.copyBtn);
     } catch (error: unknown) {
       feedback.showStatus(t(this.locale, "statusCopyFailed"), "error");
       feedback.showPreview(localizeError(error, this.locale));
+      playCopyFailure();
     }
   }
 }

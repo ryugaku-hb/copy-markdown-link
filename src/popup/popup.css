@@ -332,6 +332,9 @@ select.field-control {
 }
 
 .copy-btn {
+  /* 光扫 ::after 需要以按钮为定位基准，并被圆角裁掉 */
+  position: relative;
+  overflow: hidden;
   width: 100%;
   padding: 8px 12px;
   border: 0;
@@ -349,6 +352,9 @@ select.field-control {
 
 .copy-btn:hover {
   background: var(--color-primary-hover);
+  /* 轻微抬起 + 绿色投影：鼠标悬停时按钮像被“托”起来一点 */
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px -4px rgb(5 150 105 / 0.5);
 }
 
 .copy-btn:active {
@@ -363,28 +369,99 @@ select.field-control {
     0 0 0 3px #10b981;
 }
 
-/* ============================ 状态与预览 ============================ */
+/*
+ * 复制成功时从按钮上扫过的一道高光。
+ *
+ * 用伪元素而不是额外 DOM 节点：动画结束就靠摘类复位，不会在结构里留下垃圾。
+ * 只有 `.is-sweeping` 存在时才播放，因此连续点击也会重新触发（JS 里会先强制重排）。
+ */
+.copy-btn::after {
+  content: "";
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(
+    105deg,
+    transparent 42%,
+    rgb(255 255 255 / 0.45) 50%,
+    transparent 58%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.copy-btn.is-sweeping::after {
+  opacity: 1;
+  animation: copy-btn-sweep 560ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes copy-btn-sweep {
+  from {
+    transform: translateX(-70%);
+  }
+  to {
+    transform: translateX(70%);
+  }
+}
+
+/* ============================ 动效 ============================ */
+
+/*
+ * 语言菜单的缩放原点固定在右上角：菜单是“从按钮里钻出来”的，
+ * 从中心放大看起来像另一个浮层，跟按钮没有关系。
+ */
+.locale-menu {
+  transform-origin: top right;
+}
+
+/*
+ * 复制成功后卡片外圈泛一次绿色光晕。
+ *
+ * 只用 box-shadow 扩散，不占布局、不影响内部元素位置；
+ * 700ms 内扩散到 10px 再消失，配合粒子让“成功”这件事在余光里也能被看到。
+ */
+.card.is-celebrating {
+  animation: card-ring 640ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@keyframes card-ring {
+  0% {
+    box-shadow:
+      0 0 0 0 rgb(16 185 129 / 0.32),
+      var(--shadow-card);
+  }
+  60% {
+    box-shadow:
+      0 0 0 6px rgb(16 185 129 / 0.12),
+      var(--shadow-card);
+  }
+  100% {
+    box-shadow:
+      0 0 0 10px rgb(16 185 129 / 0),
+      var(--shadow-card);
+  }
+}
 
 /*
  * 状态提示与预览的出现动画。
  *
  * 它们由 JS 去掉 `.hidden` 触发，display 一变动画就重新播放一次；
- * 180ms 的上升淡入刚好和版本号 200ms 的收起重叠，读起来是一个动作。
+ * 缓动末尾带一点过冲（1.28），弹出后轻轻回落，比线性淡入更有“落地感”。
+ * 时长与版本号收起的 200ms 基本重叠，读起来是一个动作。
  */
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(2px);
+    transform: translateY(4px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
 .status,
 .preview {
-  animation: rise-in 180ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: rise-in 220ms cubic-bezier(0.34, 1.28, 0.64, 1) both;
 }
 
 .status {
@@ -480,8 +557,8 @@ select.field-control {
 }
 
 /*
- * 尊重系统的「减少动态效果」设置：关掉过渡与入场动画，
- * 版本号仍然收起，只是变成瞬间完成。
+ * 尊重系统的「减少动态效果」设置：关掉过渡、关键帧动画与光扫，
+ * 版本号仍然收起，只是变成瞬间完成；GSAP 与粒子在 ui/motion.ts 里单独跳过。
  */
 @media (prefers-reduced-motion: reduce) {
   .version-slot,
@@ -490,5 +567,15 @@ select.field-control {
   .preview {
     transition: none;
     animation: none;
+  }
+
+  .copy-btn::after,
+  .card.is-celebrating {
+    animation: none;
+    opacity: 0;
+  }
+
+  .copy-btn:hover {
+    transform: none;
   }
 }
