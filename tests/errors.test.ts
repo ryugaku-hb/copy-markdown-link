@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { AppError, localizeError } from "@/domain/errors";
-import { LOCALE_NAMES } from "@/domain/i18n";
+import { LOCALE_NAMES, t } from "@/domain/i18n";
 
 /** 全部错误码，与 `ErrorCode` 保持一致。 */
 const CODES = [
@@ -12,20 +12,24 @@ const CODES = [
   "invalid_link_format",
 ] as const;
 
-/** 需要替换 `detail` / `format` 占位符的错误码。 */
+/** 需要替换 `detail` 占位符的错误码（其余几条文案里没有占位符）。 */
 const DETAILED_CODES = ["save_settings_failed", "invalid_link_format"];
 
 describe("AppError", () => {
-  it("保留错误码、兜底文案与 detail", () => {
-    const error = new AppError(
-      "save_settings_failed",
-      "保存设置失败：quota",
-      "quota",
-    );
+  it("只传错误码时，兜底文案取自简体中文文案表", () => {
+    const error = new AppError("clipboard_unsupported");
 
     expect(error).toBeInstanceOf(Error);
     expect(error.name).toBe("AppError");
-    expect(error.code).toBe("save_settings_failed");
+    expect(error.code).toBe("clipboard_unsupported");
+    expect(error.detail).toBeUndefined();
+    // 文案不再由调用方手写，而是和界面共用同一份模板。
+    expect(error.message).toBe(t("zh-CN", "errorClipboardUnsupported"));
+  });
+
+  it("带 detail 时用它替换兜底文案中的占位符", () => {
+    const error = new AppError("save_settings_failed", "quota");
+
     expect(error.detail).toBe("quota");
     expect(error.message).toBe("保存设置失败：quota");
   });
@@ -38,7 +42,6 @@ describe("localizeError", () => {
     for (const locale of locales) {
       const error = new AppError(
         code,
-        "fallback",
         DETAILED_CODES.includes(code) ? "ARG" : undefined,
       );
       const text = localizeError(error, locale);

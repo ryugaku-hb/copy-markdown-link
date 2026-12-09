@@ -13,10 +13,14 @@ import type { Settings } from "@/domain/settings";
 import { elements } from "./elements";
 
 /**
- * 当前选中的界面语言。
+ * 当前选中的界面语言——全应用唯一的语言状态。
  *
+ * @remarks
  * 语言由右上角弹出菜单维护，没有原生 `<select>` 可以作为唯一数据源，
- * 因此在这里保存一份状态，供 `readSettings()` 读取。
+ * 因此在这里保存一份状态，供 `readSettings()` 与 `getLocale()` 读取。
+ *
+ * 其他模块（如 `PopupApp`）一律通过 `settingsForm.getLocale()` 取值，
+ * 不再各自保留副本——两份状态靠手工同步，迟早会漂。
  */
 let currentLocale: Locale = DEFAULT_LOCALE;
 
@@ -57,6 +61,21 @@ function renderLocaleMenuItems(): void {
  * 设置表单控制器，统一管理语言菜单、格式下拉框与前后缀输入框。
  */
 export const settingsForm = {
+  /**
+   * 读取当前界面语言。
+   *
+   * @remarks
+   * 语言状态保存在本模块（见 `currentLocale` 的说明），而不在 `PopupApp` 里。
+   * 需要语言的模块都从这里取值，避免同一份状态存在两处、靠手工同步。
+   *
+   * @returns 当前界面语言；尚未加载设置时为 `DEFAULT_LOCALE`。
+   * @example
+   * applyLocale(settingsForm.getLocale());
+   */
+  getLocale(): Locale {
+    return currentLocale;
+  },
+
   /**
    * 更新当前语言并刷新菜单的选中态。
    *
@@ -124,11 +143,8 @@ export const settingsForm = {
     const format = elements.formatSelect.value;
 
     if (!isLinkFormat(format)) {
-      throw new AppError(
-        "invalid_link_format",
-        `无效的链接格式: ${format}`,
-        format,
-      );
+      // 文案模板在 i18n.ts，这里只把非法值作为 detail 带过去。
+      throw new AppError("invalid_link_format", format);
     }
 
     return {

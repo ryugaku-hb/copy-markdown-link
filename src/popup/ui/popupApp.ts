@@ -7,7 +7,7 @@
 
 import { localizeError } from "@/domain/errors";
 import type { Locale } from "@/domain/i18n";
-import { DEFAULT_LOCALE, isLocale, t } from "@/domain/i18n";
+import { isLocale, t } from "@/domain/i18n";
 import { linkFormats } from "@/domain/linkFormat";
 import { APP_VERSION } from "@/domain/version";
 import { copyText } from "@/services/clipboard";
@@ -32,8 +32,14 @@ import { settingsForm } from "./settingsForm";
  * 负责启动页面、绑定事件，并编排复制流程、语言菜单与语言切换流程。
  */
 export class PopupApp {
-  /** 当前界面语言；加载设置后更新，切换语言时同步。 */
-  private locale: Locale = DEFAULT_LOCALE;
+  /**
+   * 语言状态不在这里保存。
+   *
+   * @remarks
+   * 界面语言是「设置」的一部分，唯一真相源在 `settingsForm`，
+   * 需要时调用 `settingsForm.getLocale()`。曾经这里也存过一份 `locale` 字段，
+   * 结果两份状态要靠 `setLocale()` 与赋值手工同步，属于迟早会漏的结构。
+   */
 
   /** 语言弹出菜单是否处于打开状态。 */
   private menuOpen = false;
@@ -58,11 +64,11 @@ export class PopupApp {
 
     try {
       const settings = await storage.getSettings();
-      this.locale = settings.locale;
 
       settingsForm.renderFormatOptions();
-      applyLocale(this.locale);
+      applyLocale(settings.locale);
       // applySettings 内部会回填表单并重绘语言菜单，菜单只需要渲染这一次。
+      // 它同时把 locale 写进 settingsForm，之后全应用都从那里读。
       settingsForm.applySettings(settings);
 
       this.bindEvents();
@@ -71,8 +77,11 @@ export class PopupApp {
       // 入场时不会出现“先显示中文又切成英文”的二次跳动。
       playIntro();
     } catch (error: unknown) {
-      feedback.showStatus(t(this.locale, "statusInitFailed"), "warning");
-      feedback.showPreview(localizeError(error, this.locale));
+      // 初始化早期就失败时 settingsForm 还没写入设置，getLocale() 会退回默认语言，
+      // 因此这里总能拿到一个可用的 locale。
+      const locale = settingsForm.getLocale();
+      feedback.showStatus(t(locale, "statusInitFailed"), "warning");
+      feedback.showPreview(localizeError(error, locale));
     }
   }
 
@@ -189,9 +198,8 @@ export class PopupApp {
   private async handleLocaleChange(locale: Locale): Promise<void> {
     try {
       settingsForm.setLocale(locale);
-      this.locale = locale;
 
-      applyLocale(this.locale);
+      applyLocale(locale);
       // 文案是硬替换的，补一段淡入，避免整页文字“闪一下”。
       playLocaleSwap();
       feedback.hideStatus();
@@ -199,7 +207,10 @@ export class PopupApp {
 
       await storage.saveSettings(settingsForm.readSettings());
     } catch (error: unknown) {
-      feedback.showStatus(localizeError(error, this.locale), "warning");
+      feedback.showStatus(
+        localizeError(error, settingsForm.getLocale()),
+        "warning",
+      );
     }
   }
 
@@ -226,7 +237,6 @@ export class PopupApp {
 
     try {
       const settings = settingsForm.readSettings();
-      this.locale = settings.locale;
 
       // 懒保存：只在真正复制时写一次存储，避免改动设置时频繁写盘。
       await storage.saveSettings(settings);
@@ -237,12 +247,15 @@ export class PopupApp {
 
       await copyText(finalText);
 
-      feedback.showStatus(t(this.locale, "statusCopied"), "success");
+      feedback.showStatus(t(settings.locale, "statusCopied"), "success");
       feedback.showPreview(finalText);
       playCopySuccess(elements.copyBtn);
     } catch (error: unknown) {
-      feedback.showStatus(t(this.locale, "statusCopyFailed"), "error");
-      feedback.showPreview(localizeError(error, this.locale));
+      // 上面任一步都可能抛错（包括 readSettings 的格式校验），此时没有 settings 可用，
+      // 语言统一从 settingsForm 取。
+      const locale = settingsForm.getLocale();
+      feedback.showStatus(t(locale, "statusCopyFailed"), "error");
+      feedback.showPreview(localizeError(error, locale));
       playCopyFailure();
     } finally {
       // 无论成功失败都解锁：失败后用户往往要立刻重试，卡住按钮会让人以为坏了。

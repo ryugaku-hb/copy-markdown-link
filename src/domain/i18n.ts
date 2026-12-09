@@ -109,7 +109,7 @@ export interface Messages {
   errorClipboardWriteFailed: string;
   /** 错误：保存设置失败，`{detail}` 为原始错误信息。 */
   errorSaveSettingsFailed: string;
-  /** 错误：链接格式非法，`{format}` 为无效值。 */
+  /** 错误：链接格式非法，`{detail}` 为无效值。 */
   errorInvalidFormat: string;
 }
 
@@ -136,7 +136,7 @@ const MESSAGES: Record<Locale, Messages> = {
     errorClipboardUnsupported: "当前环境不支持 Clipboard API",
     errorClipboardWriteFailed: "写入剪贴板失败，请重试",
     errorSaveSettingsFailed: "保存设置失败：{detail}",
-    errorInvalidFormat: "无效的链接格式：{format}",
+    errorInvalidFormat: "无效的链接格式：{detail}",
   },
 
   "zh-TW": {
@@ -156,7 +156,7 @@ const MESSAGES: Record<Locale, Messages> = {
     errorClipboardUnsupported: "目前環境不支援 Clipboard API",
     errorClipboardWriteFailed: "寫入剪貼簿失敗，請再試一次",
     errorSaveSettingsFailed: "儲存設定失敗：{detail}",
-    errorInvalidFormat: "無效的連結格式：{format}",
+    errorInvalidFormat: "無效的連結格式：{detail}",
   },
 
   en: {
@@ -178,7 +178,7 @@ const MESSAGES: Record<Locale, Messages> = {
     errorClipboardWriteFailed:
       "Failed to write to the clipboard, please try again",
     errorSaveSettingsFailed: "Failed to save settings: {detail}",
-    errorInvalidFormat: "Invalid link format: {format}",
+    errorInvalidFormat: "Invalid link format: {detail}",
   },
 
   ja: {
@@ -200,7 +200,7 @@ const MESSAGES: Record<Locale, Messages> = {
     errorClipboardWriteFailed:
       "クリップボードへの書き込みに失敗しました。もう一度お試しください",
     errorSaveSettingsFailed: "設定の保存に失敗しました：{detail}",
-    errorInvalidFormat: "無効なリンク形式です：{format}",
+    errorInvalidFormat: "無効なリンク形式です：{detail}",
   },
 
   ko: {
@@ -221,7 +221,7 @@ const MESSAGES: Record<Locale, Messages> = {
       "이 환경에서는 Clipboard API를 사용할 수 없습니다",
     errorClipboardWriteFailed: "클립보드에 쓰지 못했습니다. 다시 시도해 주세요",
     errorSaveSettingsFailed: "설정 저장에 실패했습니다: {detail}",
-    errorInvalidFormat: "잘못된 링크 형식입니다: {format}",
+    errorInvalidFormat: "잘못된 링크 형식입니다: {detail}",
   },
 };
 
@@ -321,7 +321,7 @@ export function detectLocale(language: string | undefined | null): Locale {
  * @returns 替换完成的文案；未提供的占位符会原样保留，便于排查漏传参数。
  * @example
  * t("en", "copyButton"); // => "Copy link"
- * t("ja", "errorInvalidFormat", { format: "url" });
+ * t("ja", "errorInvalidFormat", { detail: "url" });
  * // => "無効なリンク形式です：url"
  */
 export function t(

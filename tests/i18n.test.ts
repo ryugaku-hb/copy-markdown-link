@@ -128,7 +128,7 @@ describe("t()", () => {
   });
 
   it("替换全部占位符", () => {
-    expect(t("en", "errorInvalidFormat", { format: "url" })).toBe(
+    expect(t("en", "errorInvalidFormat", { detail: "url" })).toBe(
       "Invalid link format: url",
     );
     expect(t("ja", "errorSaveSettingsFailed", { detail: "quota" })).toBe(
@@ -138,12 +138,12 @@ describe("t()", () => {
 
   it("未提供的占位符原样保留，便于排查漏传参数", () => {
     expect(t("ko", "errorInvalidFormat")).toBe(
-      "잘못된 링크 형식입니다: {format}",
+      "잘못된 링크 형식입니다: {detail}",
     );
   });
 
   it("数字参数会被转成字符串", () => {
-    expect(t("en", "errorInvalidFormat", { format: 42 })).toBe(
+    expect(t("en", "errorInvalidFormat", { detail: 42 })).toBe(
       "Invalid link format: 42",
     );
   });

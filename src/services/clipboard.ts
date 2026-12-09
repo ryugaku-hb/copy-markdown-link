@@ -29,7 +29,7 @@ export async function copyText(text: string): Promise<void> {
 
   // Clipboard API 需要安全上下文，扩展页面与 https 页面满足条件。
   if (!navigator.clipboard) {
-    throw new AppError("clipboard_unsupported", "当前环境不支持 Clipboard API");
+    throw new AppError("clipboard_unsupported");
   }
 
   try {
@@ -37,6 +37,6 @@ export async function copyText(text: string): Promise<void> {
   } catch (error: unknown) {
     // 必须把失败抛出去：吞掉错误会让调用方误报“复制成功”。
     console.error("复制到剪贴板失败:", error);
-    throw new AppError("clipboard_write_failed", "写入剪贴板失败，请重试");
+    throw new AppError("clipboard_write_failed");
   }
 }

@@ -30,10 +30,7 @@ export async function getCurrentPageInfo(): Promise<LinkData> {
   // 受保护页面（chrome://、扩展商店、PDF 查看器等）不会暴露 url，
   // activeTab 授权也不覆盖这些页面。
   if (!tab?.url) {
-    throw new AppError(
-      "protected_page",
-      "无法读取当前标签页，可能是受保护的页面",
-    );
+    throw new AppError("protected_page");
   }
 
   return {

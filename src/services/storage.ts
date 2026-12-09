@@ -97,12 +97,10 @@ export const storage = {
     try {
       await chrome.storage.local.set(settings);
     } catch (error: unknown) {
+      // 兜底文案由 AppError 按错误码从文案表生成，这里只需把原始原因作为 detail 带过去，
+      // 用于界面上「保存设置失败：<原因>」的占位符替换。
       const detail = error instanceof Error ? error.message : String(error);
-      throw new AppError(
-        "save_settings_failed",
-        `保存设置失败：${detail}`,
-        detail,
-      );
+      throw new AppError("save_settings_failed", detail);
     }
   },
 };
