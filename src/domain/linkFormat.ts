@@ -172,7 +172,7 @@ export const linkFormats: Record<LinkFormatType, LinkFormat> = {
    * HTML 链接格式：`<a href="url" title="title">title</a>`。
    */
   html: {
-    label: "<a href='url' title='title'>title</a>",
+    label: '<a href="url" title="title">title</a>',
     generate: ({ title, url }: LinkData): string =>
       `<a href="${escapeHtml(url)}" title="${escapeHtml(title)}">${escapeHtml(title)}</a>`,
   },
