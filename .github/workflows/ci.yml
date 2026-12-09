@@ -1,36 +1,65 @@
+# 文件路径：.github/workflows/ci.yml
+#
+# 【这是什么】GitHub Actions 的流水线定义。这个文件 = 一条名叫 CI 的流水线，
+# GitHub 会自动发现 .github/workflows/ 下的所有 .yml，不需要额外注册。
+# 它做的事：在 GitHub 提供的临时机器上装依赖、跑五项检查，全绿才算通过。
+#
+# 【什么时候跑】见下面的 on：任何分支的 push、以及所有 PR。
+# 目的很单纯——把「类型报错、lint 不过、格式不一致、构建失败、测试挂了」
+# 挡在合并之前，而不是等发版时才发现。
+#
+# 【术语表】第一次看 YAML 流水线，先把这几个词记住：
+#   - workflow：一个 yml 文件就是一条流水线。
+#   - on：触发器，写「什么时候跑」。
+#   - jobs：流水线里的任务；多个 job 默认并行跑，这里只有一个 verify。
+#   - runs-on：任务跑在哪台机器上；ubuntu-latest 是 GitHub 每次现开现删的虚拟机。
+#   - steps：任务里的步骤，从上往下串行执行；任何一步失败，后面的步骤全部跳过，整条标红。
+#   - uses：调用一个现成的 action（别人写好的步骤），@v4 是版本号。
+#   - run：直接执行一条 shell 命令。
+#   - with：给 action 传参数。
+#   - 缩进：YAML 靠缩进表达从属关系，只能用空格（2 个一层），用 Tab 会直接报错。
+#   - 列表：行首的 `-` 表示「这是数组里的一项」，所以每个 step 都以 `- name:` 开头。
+
 name: CI
 
-# 任何分支的 push 和所有 PR 都跑一遍，保证合进主干前四项检查全绿。
+# 空着的 push / pull_request 等于「全部分支、全部 PR」，没有额外过滤条件。
 on:
   push:
   pull_request:
 
 jobs:
+  # job 的 id，随便起名；下面的 name 才是界面上显示的中文标题。
   verify:
     name: 类型检查 / 代码检查 / 格式 / 构建 / 测试
     runs-on: ubuntu-latest
     steps:
+      # uses 系列：直接用官方 action，不用自己写 checkout 逻辑。
       - name: 检出代码
         uses: actions/checkout@v4
 
       - name: 安装 Node
         uses: actions/setup-node@v4
         with:
+          # 与本地开发保持同一个大版本，避免「本地能跑 CI 报错」。
           node-version: 22
+          # cache: npm 会把 npm 的下载缓存存起来，下次跑同样依赖时快很多。
           cache: npm
 
-      # 用 ci 而不是 install，严格按 package-lock.json 装，避免版本漂移。
+      # 用 ci 而不是 install：严格按 package-lock.json 装，lock 和 package.json
+      # 对不上就直接失败，避免依赖版本悄悄漂移。
       - name: 安装依赖
         run: npm ci
 
       - name: 类型检查
         run: npm run typecheck
 
-      # ESLint 负责代码质量（未 await 的 Promise、未使用变量等），格式交给 Prettier。
+      # 分工：ESLint 管代码质量（未 await 的 Promise、未使用变量等），
+      # 格式（缩进、引号、换行）交给 Prettier，两边不重叠。
       - name: 代码检查
         run: npm run lint
 
-      # 格式检查放在构建前，失败时能更早定位问题。
+      # --check 只检查不修改：CI 上不应改动代码，只报告哪里不合格式。
+      # 放在构建前，失败时能更早定位问题。
       - name: 格式检查
         run: npx prettier --check .
 

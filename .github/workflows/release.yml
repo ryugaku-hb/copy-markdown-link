@@ -1,12 +1,30 @@
+# 文件路径：.github/workflows/release.yml
+#
+# 【这是什么】发版流水线。打一个 v* 标签（比如 v1.1.7）并推送后，GitHub 会自动
+# 构建 → 打包成 zip → 生成分类好的发布说明 → 创建一个带附件和说明的 Release。
+# 和 ci.yml 的关系：这里是「上线」，它自己会再跑一遍关键检查，不依赖 CI 的结果。
+#
+# 【和手工作流的对应】
+#   npm version 1.1.7   → 改 package.json 版本号并打 tag
+#   git push --follow-tags → 推代码和 tag，触发本文件
+#
+# 【术语表】（ci.yml 里讲过的 on / jobs / steps / uses / run / with 不再重复）
+#   - permissions：这条流水线拿到的 GITHUB_TOKEN 有哪些权限；默认只读，写操作要显式开。
+#   - fetch-depth：checkout 拉多少历史；默认只拉最近 1 个提交，算版本区间时会不够用。
+#   - GITHUB_REF_NAME：GitHub 注入的环境变量，这里就是触发的标签名，如 v1.1.7。
+#   - GITHUB_REPOSITORY：GitHub 注入的 owner/repo，release-notes.mjs 用它拼链接。
+#   - `run: |`：竖线表示下面是多行 shell 脚本，整段当成一个命令块执行。
+
 name: Release
 
-# 打一个 v* 标签并推送时，自动构建、打包并创建 GitHub Release，附件是 zip。
+# 只有推送 v 开头的标签才触发；推普通分支不会发版。
 on:
   push:
     tags:
       - "v*"
 
-# 创建 Release 需要写仓库内容的权限；默认 token 只有读权限，必须显式声明。
+# 创建 Release 要写仓库内容（建 Release、传附件），默认 token 只有读权限，
+# 所以必须显式声明 contents: write，否则最后一步会 403。
 permissions:
   contents: write
 
@@ -18,7 +36,8 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v4
         with:
-          # 需要完整历史与所有标签，才能算出上一个版本到本次的提交区间。
+          # 0 表示拉全量历史；默认浅克隆只有 1 个提交、没有标签，
+          # 就算不出「上一个标签到本次」的区间，发布说明会变成空的。
           fetch-depth: 0
 
       - name: 安装 Node
@@ -30,18 +49,24 @@ jobs:
       - name: 安装依赖
         run: npm ci
 
-      # 版本号来自 package.json，tag 名与之不一致时这里会直接失败，避免发出错版本。
+      # 双保险：标签名和 package.json 版本不一致时立刻失败，
+      # 避免 v1.1.7 的 Release 里躺着 1.1.6 的包。
       - name: 校验 tag 与 package.json 版本一致
         run: |
+          # `${变量#v}` 是 shell 的前缀删除：去掉开头的 v，v1.1.7 → 1.1.7。
           TAG_VERSION="${GITHUB_REF_NAME#v}"
+          # `node -p` 执行一段表达式并打印结果，这里直接读出 version 字段。
           PKG_VERSION="$(node -p "require('./package.json').version")"
           echo "tag=$TAG_VERSION package=$PKG_VERSION"
+          # 字符串比较，注意两边都要加引号，否则空值会让 [ ] 报语法错。
           if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            # `::error::` 是 GitHub 的注解语法，会在日志里标红并挂到 PR/Release 上。
             echo "::error::tag($TAG_VERSION) 与 package.json($PKG_VERSION) 版本不一致"
+            # 非零退出码 = 这一步失败，后面的步骤全部跳过，Release 不会创建。
             exit 1
           fi
 
-      # 先跑一遍检查，避免把不合格的产物发出去。
+      # 发版前再跑一遍检查，避免把不合格的产物发出去（比事后撤回省事）。
       - name: 类型检查
         run: npm run typecheck
 
@@ -51,19 +76,24 @@ jobs:
       - name: 单元测试
         run: npm test
 
-      # 这一步同时完成构建与打 zip，产物在 release/ 下。
+      # package 脚本 = 先 vite build 再 node scripts/package.mjs，
+      # 一步完成构建与打 zip，产物落在 release/ 下。
       - name: 构建并打包
         run: npm run package
 
-      # 按提交前缀（feat / fix / docs ...）归类生成说明，写成文件供发布步骤读取。
+      # 按提交前缀（feat / fix / docs ...）归类生成说明；
+      # `>` 把标准输出写进文件，供下面的 body_path 读取。
       - name: 生成分类发布说明
         run: node scripts/release-notes.mjs > RELEASE_NOTES.md
 
-      # 创建 Release 并附上 zip；说明取自上一步生成的 Markdown 文件。
+      # 第三方 action：把附件和说明发布成 GitHub Release。
       - name: 创建 GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          # 通配符匹配 release/ 下所有 zip 作为附件。
           files: release/*.zip
+          # 说明正文来自上一步生成的文件（写到文件是为了留档，也方便排查）。
           body_path: RELEASE_NOTES.md
+          # draft=false 立即公开；prerelease=false 不标记为预发布。
           draft: false
           prerelease: false
