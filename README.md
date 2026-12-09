@@ -90,10 +90,10 @@ npm run format
 发布由 `.github/workflows/release.yml` 自动完成，只需推一个 `v*` 标签：
 
 ```bash
-npm version 1.1.6 --no-git-tag-version   # 改版本号
-git commit -am "chore: 版本号升至 1.1.6"
-git tag -a v1.1.6 -m "v1.1.6"            # 附注标签，与历史标签保持一致
-git push && git push origin v1.1.6       # 推标签即触发发布
+npm version 1.1.7 --no-git-tag-version   # 改版本号
+git commit -am "chore: 版本号升至 1.1.7"
+git tag -a v1.1.7 -m "v1.1.7"            # 附注标签，与历史标签保持一致
+git push && git push origin v1.1.7       # 推标签即触发发布
 ```
 
 工作流会校验「tag 名」与 `package.json` 的 version 是否一致（不一致直接失败），再跑类型检查、代码检查与测试，最后构建、打包并把 zip 附到 Release。说明由 `scripts/release-notes.mjs` 按提交前缀归类生成：`feat:` → 新功能、`fix:` → 修复、`docs:` → 文档，依次类推，末尾附上一版本到本版本的完整对比链接。发布记录见仓库的 **Releases** 页面。
