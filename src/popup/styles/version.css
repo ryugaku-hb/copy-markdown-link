@@ -1,0 +1,56 @@
+/*
+ * 版本号：底部一行小字，首次复制后随状态提示一起收起。
+ *
+ * 收起动画的难点是 flex 布局留下的 gap：高度归零后仍会占着 16px，
+ * 所以 `margin-top` 也要参与过渡（用 `--gap-card` 抵消）。
+ */
+
+/*
+ * 版本号容器。
+ *
+ * 收起时除了把自身高度压到 0，还要把卡片 flex 布局留下的 16px gap 抵消，
+ * 否则会剩一条空白，所以 margin-top 也一起参与过渡。
+ */
+.version-slot {
+  margin-top: 2px;
+  transition: margin-top 200ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/*
+ * 收起态：高度归零后仍会占着 gap，用 -gap 的 margin 顶掉。
+ */
+.version-slot.is-collapsed {
+  margin-top: calc(-1 * var(--gap-card));
+}
+
+/* 底部居中，用一条细分隔线与上面的预览区分开。 */
+.version {
+  /* 单行 11px / 1.2 的字高约 13.2px，加上 8px 内边距和 1px 上边框，刚好够用。 */
+  max-height: calc(1.2em + 9px);
+  /* 归零 <p> 的默认外边距：它既会撑高容器，收起时还会隔着容器折叠出去。 */
+  margin: 0;
+  overflow: hidden;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+  transition:
+    /* 高度收拢延后 60ms 起步：等文字先淡掉，避免出现“半个字被裁掉”的瞬间。 */
+    max-height 160ms cubic-bezier(0.4, 0, 0.2, 1) 60ms,
+    padding-top 160ms cubic-bezier(0.4, 0, 0.2, 1) 60ms,
+    opacity 90ms ease-out,
+    transform 220ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 90ms ease-out;
+}
+
+/* 收起时文字淡出并轻轻上移，分隔线同时淡掉，和高度收拢一起完成。 */
+.version-slot.is-collapsed .version {
+  max-height: 0;
+  padding-top: 0;
+  opacity: 0;
+  transform: translateY(-3px);
+  border-color: transparent;
+}

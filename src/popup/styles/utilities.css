@@ -1,0 +1,41 @@
+/*
+ * 收尾：显示开关与无障碍降级。
+ *
+ * 必须放在最后一个引入：
+ * - `.hidden` 要被 JS 用来盖掉上面的 display 规则；
+ * - `prefers-reduced-motion` 的覆盖要排在所有动画之后。
+ */
+
+/*
+ * 显示/隐藏开关。
+ *
+ * 状态提示、预览、语言菜单都由 JS 切换这个类，因此放在最后并提高优先级，
+ * 避免被上面的 display 规则覆盖。
+ */
+.hidden {
+  display: none !important;
+}
+
+/*
+ * 尊重系统的「减少动态效果」设置：关掉过渡、关键帧动画与光扫，
+ * 版本号仍然收起，只是变成瞬间完成；GSAP 与粒子在 ui/motion.ts 里单独跳过。
+ */
+@media (prefers-reduced-motion: reduce) {
+  .version-slot,
+  .version,
+  .status,
+  .preview {
+    transition: none;
+    animation: none;
+  }
+
+  .copy-btn::after,
+  .card.is-celebrating {
+    animation: none;
+    opacity: 0;
+  }
+
+  .copy-btn:hover {
+    transform: none;
+  }
+}

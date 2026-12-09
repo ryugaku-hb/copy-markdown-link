@@ -147,7 +147,8 @@ copy-markdown-link/
 │   ├── popup/
 │   │   ├── popup.html           # 弹窗页面（静态文案用 data-i18n 标记）
 │   │   ├── popup.ts             # 弹窗入口，创建并启动 PopupApp
-│   │   ├── popup.css            # 原生 CSS：设计变量 + 组件样式
+│   │   ├── popup.css            # 样式入口：只按顺序 @import 下面 styles/ 里的文件
+│   │   ├── styles/              # 按职责拆分的样式（变量 / 卡片 / 语言 / 表单 / 按钮 / 反馈 / 版本号 / 收尾）
 │   │   └── ui/                  # 界面层：DOM 与交互
 │   │       ├── elements.ts      # 元素查询与缓存
 │   │       ├── localize.ts      # 把文案表写到 data-i18n / placeholder / aria-label

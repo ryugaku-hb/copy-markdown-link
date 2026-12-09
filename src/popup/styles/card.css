@@ -1,0 +1,45 @@
+/*
+ * 卡片与页头。
+ *
+ * `.card` 是弹窗里唯一的容器，用 flex 纵向排列并统一 16px 间距，
+ * 后续区块不需要各自写 margin，间距只有一个来源（`--gap-card`）。
+ */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-card);
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 2px;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.app-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--color-text);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
