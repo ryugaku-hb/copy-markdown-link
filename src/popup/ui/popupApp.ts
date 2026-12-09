@@ -38,6 +38,9 @@ export class PopupApp {
   /** 语言弹出菜单是否处于打开状态。 */
   private menuOpen = false;
 
+  /** 复制流程是否正在进行，用于挡住连点造成的并发写入。 */
+  private busy = false;
+
   /**
    * 启动应用。
    *
@@ -57,9 +60,9 @@ export class PopupApp {
       const settings = await storage.getSettings();
       this.locale = settings.locale;
 
-      settingsForm.renderLocaleMenu();
       settingsForm.renderFormatOptions();
       applyLocale(this.locale);
+      // applySettings 内部会回填表单并重绘语言菜单，菜单只需要渲染这一次。
       settingsForm.applySettings(settings);
 
       this.bindEvents();
@@ -212,6 +215,11 @@ export class PopupApp {
    * // 私有方法，仅由 init() 中绑定的按钮点击事件调用。
    */
   private async handleCopy(): Promise<void> {
+    // 连点会让存储和剪贴板各写两次、光扫动画重放一遍，重复触发直接忽略。
+    if (this.busy) return;
+    this.busy = true;
+    elements.copyBtn.disabled = true;
+
     // 点过一次复制后，底部已有状态与预览，版本号（连同分隔线）随之收起。
     // 收起交给 CSS 过渡：容器高度收拢 + 文字淡出上移，不是瞬间消失。
     elements.versionSlot.classList.add("is-collapsed");
@@ -236,6 +244,10 @@ export class PopupApp {
       feedback.showStatus(t(this.locale, "statusCopyFailed"), "error");
       feedback.showPreview(localizeError(error, this.locale));
       playCopyFailure();
+    } finally {
+      // 无论成功失败都解锁：失败后用户往往要立刻重试，卡住按钮会让人以为坏了。
+      this.busy = false;
+      elements.copyBtn.disabled = false;
     }
   }
 }

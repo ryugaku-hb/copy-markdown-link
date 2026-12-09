@@ -58,20 +58,6 @@ function renderLocaleMenuItems(): void {
  */
 export const settingsForm = {
   /**
-   * 渲染右上角语言弹出菜单。
-   *
-   * 选项按 `LOCALE_NAMES` 生成，显示名使用各语言自身的写法，
-   * 便于用户在自己的语言里找到对应条目。
-   *
-   * @returns 无返回值。
-   * @example
-   * settingsForm.renderLocaleMenu();
-   */
-  renderLocaleMenu(): void {
-    renderLocaleMenuItems();
-  },
-
-  /**
    * 更新当前语言并刷新菜单的选中态。
    *
    * 只改内部状态和菜单样式，不接触存储；持久化由调用方负责。

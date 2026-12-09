@@ -362,6 +362,18 @@ select.field-control {
   transform: scale(0.98);
 }
 
+/*
+ * 复制进行中（JS 的重入保护会把按钮设为 disabled）。
+ * 只轻微降透明度并压掉悬停/按下的位移，不改成灰色禁用块，
+ * 因为这个状态通常只有几十毫秒，闪一下灰反而更扎眼。
+ */
+.copy-btn:disabled {
+  opacity: 0.85;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}
+
 .copy-btn:focus-visible {
   outline: none;
   box-shadow:
