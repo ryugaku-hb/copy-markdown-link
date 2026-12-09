@@ -6,7 +6,7 @@
  * `release/copy-markdown-link-<version>.zip`，版本号取自 `package.json`。
  *
  * @example
- * // npm run package → release/copy-markdown-link-1.1.2.zip
+ * // npm run package → release/copy-markdown-link-<version>.zip
  */
 import { ZipArchive } from "archiver";
 import {

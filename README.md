@@ -23,7 +23,7 @@
 - **首次安装自动匹配语言**：从没选过语言时，按浏览器界面语言（`chrome.i18n.getUILanguage()`）猜一个；扩展自身的名称与描述也用 Chrome 原生 `_locales` 本地化，`chrome://extensions` 列表和商店页跟着浏览器语言走。手动选过语言后完全以存储为准
 - **设置本地保存**：格式、前缀、后缀、界面语言存在 `chrome.storage.local`，不上传任何数据
 - **版本号可见**：弹窗底部居中显示 `v1.1.6` 这样的当前版本（上方一条细分隔线），取自 `package.json`，构建时由 Vite `define` 编译成字面量（`src/public/manifest.json` 里的 `version` 固定写占位 `0.0.0`，发布版本只由构建注入，有测试拦截回填）；点过一次「复制链接」后，版本号先淡出（90ms）、再把占位高度收拢（160ms，延迟 60ms 起步），把空间让给状态与预览
-- **界面动效**：弹窗打开时各区块错峰入场；复制成功时按钮扫过一道光、卡片亮起绿色光环，并撒出两波共 28 颗粒子；复制失败时按钮轻微抖动；语言菜单弹性展开并逐项浮现，切换语言时文案淡入淡出。基于 `gsap` + `canvas-confetti`，系统开启「减少动态效果」（`prefers-reduced-motion: reduce`）时自动跳过全部动画；代价是打包体积增加约 36 kB（gzip）
+- **界面动效**：弹窗打开时各区块错峰入场；复制成功时按钮扫过一道光、卡片亮起绿色光环，并撒出两波共 28 颗粒子；复制失败时整张卡片左右轻微抖动；语言菜单弹性展开并逐项浮现，切换语言时文案淡入淡出。基于 `gsap` + `canvas-confetti`，系统开启「减少动态效果」（`prefers-reduced-motion: reduce`）时自动跳过全部动画；代价是打包体积增加约 36 kB（gzip）
 - **权限最小化**：只用 `activeTab` 临时读取当前标签页的标题和 URL，不申请任何全站读取权限；另需 `clipboardWrite`（写剪贴板）和 `storage`（存设置）
 
 ## 2. 环境要求
@@ -65,21 +65,21 @@ npm run test:watch
 npm run format
 ```
 
-| 命令                 | 作用                                                                             |
-| -------------------- | -------------------------------------------------------------------------------- |
-| `npm run dev`        | Vite 开发服务器，改代码即时热更新                                                |
-| `npm run build`      | 打包到 `dist/`，同时复制 `src/public/` 下的 manifest、图标与 `_locales`          |
-| `npm run package`    | 构建后把 `dist/` 压成 `release/copy-markdown-link-<version>.zip`，可直接上传商店 |
-| `npm run typecheck`  | 只做类型检查（含 `tests/`、`vite.config.ts`），适合提交前跑一遍                  |
-| `npm run lint`       | ESLint（扁平配置，`src` 开启类型感知规则），代码质量不过就报错                   |
-| `npm run lint:fix`   | 同 `lint`，并自动修复可修的项（如 `import type`、未使用变量）                    |
-| `npm test`           | Vitest 跑一次全部单元测试                                                        |
-| `npm run test:watch` | Vitest 监听模式，改代码自动重跑                                                  |
-| `npm run format`     | 按 `.prettierrc` + `.prettierignore` 统一格式（含 import 自动排序）              |
+| 命令                 | 作用                                                                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`        | Vite 开发服务器，改代码即时热更新；预览地址 `http://localhost:5173/popup/popup.html`（构建根目录是 `src`，所以要带上 `popup/` 这一段） |
+| `npm run build`      | 打包到 `dist/`，同时复制 `src/public/` 下的 manifest、图标与 `_locales`                                                                |
+| `npm run package`    | 构建后把 `dist/` 压成 `release/copy-markdown-link-<version>.zip`，可直接上传商店                                                       |
+| `npm run typecheck`  | 只做类型检查（含 `tests/`、`vite.config.ts`），适合提交前跑一遍                                                                        |
+| `npm run lint`       | ESLint（扁平配置，`src` 开启类型感知规则），代码质量不过就报错                                                                         |
+| `npm run lint:fix`   | 同 `lint`，并自动修复可修的项（如 `import type`、未使用变量）                                                                          |
+| `npm test`           | Vitest 跑一次全部单元测试                                                                                                              |
+| `npm run test:watch` | Vitest 监听模式，改代码自动重跑                                                                                                        |
+| `npm run format`     | 按 `.prettierrc` + `.prettierignore` 统一格式（含 import 自动排序）                                                                    |
 
 ### 持续集成
 
-`.github/workflows/ci.yml` 会在每次 push 和每个 PR 上依次执行：`npm ci` → `npm run typecheck` → `npm run lint` → `npm test` → `npx prettier --check .` → `npm run build`。任一步失败即为红灯，不必靠本地记得手动跑。分工上，**ESLint 管代码质量**（未 await 的 Promise、未使用变量、`import type` 等），**Prettier 管格式**，两者不重叠。
+`.github/workflows/ci.yml` 会在每次 push 和每个 PR 上依次执行：`npm ci` → `npm run typecheck` → `npm run lint` → `npx prettier --check .` → `npm run build` → `npm test`。任一步失败即为红灯，不必靠本地记得手动跑。分工上，**ESLint 管代码质量**（未 await 的 Promise、未使用变量、`import type` 等），**Prettier 管格式**，两者不重叠。构建排在测试之前不是笔误：`manifest.test.ts` 里「产物 version 等于 package.json」的断言需要读取 `dist/`，顺序颠倒会让它在 CI 上永远被静默跳过。
 
 ### 发布打包
 
@@ -102,18 +102,18 @@ git push && git push origin v1.1.6       # 推标签即触发发布
 
 `tests/` 覆盖了 `domain` 与 `services` 两层，浏览器能力用 `vi.stubGlobal` 打桩；另有一组针对**构建产物结构**的静态断言：
 
-| 测试文件              | 覆盖内容                                                                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------- |
-| `linkFormat.test.ts`  | 5 种格式输出、Markdown/HTML 转义边界、`isLinkFormat` 含原型键                                     |
-| `i18n.test.ts`        | 5 语言文案完整性与占位符一致性、`t()` 插值、`detectLocale()` 探测、目录名映射                     |
-| `errors.test.ts`      | 5 个错误码 × 5 语言可翻译、无残留占位符、普通 Error 兜底                                          |
-| `storage.test.ts`     | 一次读取全部键、逐项校验回退、首装语言探测、读取失败兜底、写入失败抛错                            |
-| `currentPage.test.ts` | 标题压缩空白、空标题回退主机名、受保护页面抛错                                                    |
-| `clipboard.test.ts`   | 写入成功/被拒、缺少 Clipboard API、非字符串参数                                                   |
-| `settings.test.ts`    | 默认设置结构与取值                                                                                |
-| `manifest.test.ts`    | MV3、`__MSG__` 与 `_locales` 键对齐、`default_locale`、权限白名单、图标与入口、版本占位与构建注入 |
+| 测试文件              | 覆盖内容                                                                                                                           |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `linkFormat.test.ts`  | 5 种格式输出、Markdown/HTML 转义边界、`isLinkFormat` 含原型键                                                                      |
+| `i18n.test.ts`        | 5 语言文案完整性与占位符一致性、`t()` 插值、`detectLocale()` 探测、目录名映射                                                      |
+| `errors.test.ts`      | 5 个错误码 × 5 语言可翻译、无残留占位符、普通 Error 兜底                                                                           |
+| `storage.test.ts`     | 一次读取全部键、逐项校验回退、首装语言探测、读取失败兜底、写入失败抛错                                                             |
+| `currentPage.test.ts` | 标题压缩空白、空标题回退主机名、受保护页面抛错                                                                                     |
+| `clipboard.test.ts`   | 写入成功/被拒、缺少 Clipboard API、非字符串参数                                                                                    |
+| `settings.test.ts`    | 默认设置结构与取值                                                                                                                 |
+| `manifest.test.ts`    | MV3、`__MSG__` 与 `_locales` 键对齐、`default_locale`、权限白名单、图标与入口、版本占位与构建注入、`elements.ts` 依赖的全部 DOM id |
 
-`manifest.test.ts` 直接读 `src/public/`，改 manifest 时最容易犯的三类错误——漏翻某个语言的键、多申请一个权限、图标或弹窗路径写错——都会在 CI 里直接变红，而不是等加载扩展时才发现。
+`manifest.test.ts` 直接读 `src/public/`，改 manifest 时最容易犯的三类错误——漏翻某个语言的键、多申请一个权限、图标或弹窗路径写错——都会在 CI 里直接变红，而不是等加载扩展时才发现。它还会从 `elements.ts` 里抽出全部 `getEl("...")` 的 id 逐个核对 `popup.html`：`elements` 在模块加载阶段就查询 DOM，id 写错会让弹窗直接白屏，这类错误现在也在 CI 阶段拦下。
 
 UI 层（DOM 渲染、点击交互）暂未纳入自动测试，仍靠手动加载扩展验证。
 

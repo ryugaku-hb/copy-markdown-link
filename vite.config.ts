@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "path";
+import { join, resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import { createHtmlPlugin } from "vite-plugin-html"; // 插件，用于处理 HTML 文件。
 
@@ -38,7 +38,7 @@ function removeMacJunk(dir: string): void {
 /**
  * 读取 `package.json` 里的版本号，作为扩展版本的唯一来源。
  *
- * @returns 形如 `1.1.2` 的版本字符串。
+ * @returns 形如 `x.y.z` 的版本字符串。
  */
 function readPackageVersion(): string {
   // 直接读文件而不 import，避免把整个 package.json 打进构建配置。
@@ -145,22 +145,13 @@ export default defineConfig({
        */
       output: {
         /**
-         * 入口文件命名函数。
+         * 入口产物命名。
          *
-         * 弹窗放进子目录，其余共享 chunk 加哈希以便缓存失效。
-         *
-         * @param chunkInfo - Rollup 提供的 chunk 信息，用其中的 `name` 判断入口。
-         * @returns 输出文件名模板。
-         * @example
-         * // popup      → "popup/popup.js"
-         * // 其他 chunk  → "vendor-abc123.js"
+         * 只有一个入口（弹窗），因此固定产出 `popup/popup.js`，
+         * 与 `popup.html` 里的相对引用保持一致。没有动态 import 也没有
+         * manualChunks，不会出现额外的 vendor chunk，无需哈希命名规则。
          */
-        entryFileNames(chunkInfo) {
-          // 弹窗相关文件放在 popup 子目录下，便于组织管理。
-          if (chunkInfo.name === "popup") return "popup/[name].js";
-          // 其他通用模块使用带哈希值的命名，实现缓存失效。
-          return "[name]-[hash].js";
-        },
+        entryFileNames: "popup/[name].js",
       },
     },
   },

@@ -9,7 +9,7 @@
  */
 
 /**
- * 由 Vite 的 `define` 在编译期注入的版本号，形如 `1.1.5`。
+ * 由 Vite 的 `define` 在编译期注入的版本号，形如 `x.y.z`。
  *
  * 这里只是类型声明，编译后会被完全擦除。
  */
@@ -22,7 +22,7 @@ declare const __APP_VERSION__: string;
  * 用 `typeof` 判断可以安全回退到占位值，而不是抛 `ReferenceError`。
  *
  * @example
- * `v${APP_VERSION}`; // => "v1.1.5"
+ * `v${APP_VERSION}`; // => "v" + package.json 里的 version
  */
 export const APP_VERSION: string =
   typeof __APP_VERSION__ === "undefined" ? "0.0.0-dev" : __APP_VERSION__;
