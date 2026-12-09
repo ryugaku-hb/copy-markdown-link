@@ -1,0 +1,50 @@
+{
+  // Node 侧工程：单元测试与两个构建配置。
+  //
+  // 为什么要和 tsconfig.app.json 分开：这些文件需要 `node:fs`、`process`、`__dirname`
+  // 这类 Node 能力，而扩展源码不该有——分成两个工程，才能让「src 里误用 Node API」
+  // 在类型检查阶段就报错，而不是等到扩展运行时。
+  //
+  // 为什么 tests 和配置放一起而不是再拆一个：两者都是 Node 环境、都要读文件、
+  // 都要用同一个 @ 别名，合在一个工程里更省心；将来真需要更细的隔离再拆。
+  "compilerOptions": {
+    "target": "ES2020",
+    // 与 app 工程保持一致：这里跑在 Node 22 上，但目标版本一样不影响任何东西。
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    // 与 app 工程一致，才能正确解析 package.json 的 exports 字段与 @ 别名。
+    "lib": ["ES2020", "DOM"],
+    // 需要 DOM 是因为本工程会顺着 import 编译到 src 里的服务模块
+    // （storage.ts 读 `navigator.language`、clipboard.ts 用 `navigator.clipboard`）。
+    // 这只是「让被引用的源码能通过检查」，不代表测试里可以直接操作 document。
+
+    "paths": {
+      // 与 app 工程、Vite、Vitest 的别名保持一致，测试里才能写 `@/domain/...`。
+      "@/*": ["./src/*"]
+    },
+
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+
+    "types": ["node", "chrome"],
+    // node：测试要读 dist/ 与 package.json（manifest.test.ts），配置里要用 __dirname。
+    // chrome：测试会构造 `chrome.tabs.Tab` 桩对象，被引用的 storage.ts 也要认 chrome.storage。
+
+    "noEmit": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo"
+    // `tsc -b` 的增量构建缓存，挪进 node_modules，避免根目录多出 .tsbuildinfo。
+  },
+
+  "include": [
+    "tests/**/*",
+    // 单元测试。
+    "vite.config.ts",
+    "vitest.config.ts"
+    // 两个配置文件也在这里检查：它们跑在 Node 里，且改动后最容易出错却最不容易被测到。
+  ],
+
+  "exclude": ["node_modules", "dist"]
+}

@@ -46,7 +46,7 @@ npm run build
 # 构建并打包成可上传 Web Store 的 zip（输出到 release/）
 npm run package
 
-# 类型检查（tsc --noEmit，不产出文件）
+# 类型检查（tsc -b，检查源码与测试/配置两个工程，不产出文件）
 npm run typecheck
 
 # 代码质量检查（ESLint，不自动修改代码）
@@ -70,7 +70,7 @@ npm run format
 | `npm run dev`        | Vite 开发服务器，改代码即时热更新；预览地址 `http://localhost:5173/popup/popup.html`（构建根目录是 `src`，所以要带上 `popup/` 这一段） |
 | `npm run build`      | 打包到 `dist/`，同时复制 `src/public/` 下的 manifest、图标与 `_locales`                                                                |
 | `npm run package`    | 构建后把 `dist/` 压成 `release/copy-markdown-link-<version>.zip`，可直接上传商店                                                       |
-| `npm run typecheck`  | 只做类型检查（含 `tests/`、`vite.config.ts`），适合提交前跑一遍                                                                        |
+| `npm run typecheck`  | 只做类型检查（`tsc -b`，分别检查源码与 `tests/`、构建配置两个工程），适合提交前跑一遍                                                  |
 | `npm run lint`       | ESLint（扁平配置，`src` 开启类型感知规则），代码质量不过就报错                                                                         |
 | `npm run lint:fix`   | 同 `lint`，并自动修复可修的项（如 `import type`、未使用变量）                                                                          |
 | `npm test`           | Vitest 跑一次全部单元测试                                                                                                              |
@@ -178,7 +178,9 @@ copy-markdown-link/
 ├── eslint.config.mjs            # ESLint 扁平配置（src 开启类型感知规则）
 ├── vitest.config.ts             # 测试配置（node 环境 + @ 别名）
 ├── vite.config.ts               # 单入口（popup）、构建时注入 manifest 版本、@ 路径别名
-├── tsconfig.json                # strict 模式、@/* 路径映射
+├── tsconfig.json                # 解决方案入口：只串起下面两个子工程
+├── tsconfig.app.json            # 源码工程（strict、@/* 别名、只含 browser + chrome 类型）
+├── tsconfig.node.json           # 测试与配置工程（可含 node 类型）
 └── package.json
 ```
 
