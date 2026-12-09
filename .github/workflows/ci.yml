@@ -7,7 +7,7 @@ on:
 
 jobs:
   verify:
-    name: 类型检查 / 测试 / 格式 / 构建
+    name: 类型检查 / 代码检查 / 格式 / 构建 / 测试
     runs-on: ubuntu-latest
     steps:
       - name: 检出代码
@@ -30,12 +30,14 @@ jobs:
       - name: 代码检查
         run: npm run lint
 
-      - name: 单元测试
-        run: npm test
-
       # 格式检查放在构建前，失败时能更早定位问题。
       - name: 格式检查
         run: npx prettier --check .
 
+      # 构建必须排在测试之前：manifest.test.ts 里「产物 version 等于 package.json」
+      # 那条断言只在 dist/ 存在时才跑，顺序颠倒会让它在 CI 上永远被跳过。
       - name: 构建
         run: npm run build
+
+      - name: 单元测试
+        run: npm test

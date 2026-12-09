@@ -77,6 +77,24 @@ function collectMessageKeys(
 const manifest = readJson<Manifest>(join(publicDir, "manifest.json"));
 
 /**
+ * 从 `elements.ts` 里抽出弹窗依赖的全部 DOM id。
+ *
+ * 直接解析源码而不是手写一份清单，是为了让「HTML 的 id」与「TS 查询的 id」
+ * 只有一处事实来源：改错 id 时这条测试会红，而不是等加载扩展才白屏。
+ * 先剥掉块注释，避免把 JSDoc 里的 `@example` 当成真实查询。
+ *
+ * @returns `getEl("...")` 与 `getEl<T>("...")` 两种写法里的 id，按出现顺序。
+ */
+function readElementIds(): string[] {
+  const source = readFileSync(join(srcDir, "popup/ui/elements.ts"), "utf-8")
+    // 只去块注释：行注释里不会出现完整的 getEl(...) 调用。
+    .replace(/\/\*[\s\S]*?\*\//g, "");
+  return [...source.matchAll(/getEl(?:<[^<>]*>)?\("([^"]+)"\)/g)].map(
+    (match) => match[1],
+  );
+}
+
+/**
  * 源 manifest 里的固定占位版本。
  *
  * `manifest.json` 无法写注释，所以用这个约定的假版本表明「这里不参与发布」：
@@ -86,7 +104,13 @@ const manifest = readJson<Manifest>(join(publicDir, "manifest.json"));
  */
 const PLACEHOLDER_VERSION = "0.0.0";
 
-/** 构建产物里的 manifest，仅在跑过 `npm run build` 后存在（`dist` 不进版本库）。 */
+/**
+ * 构建产物里的 manifest，仅在跑过 `npm run build` 后存在（`dist` 不进版本库）。
+ *
+ * 依赖它的断言在 CI 里之所以有效，是因为 `ci.yml` 把构建排在测试之前；
+ * 本地跑 `npm test` 时若有残留的旧 `dist/`，也只会拿旧版本号对比，不会误报通过
+ * （版本号对不上就失败）。
+ */
 const distManifestPath = fileURLToPath(
   new URL("../dist/manifest.json", import.meta.url),
 );
@@ -245,21 +269,19 @@ describe("图标与弹窗入口", () => {
     ).not.toThrow();
   });
 
-  it("弹窗页面包含版本号元素（缺了会在启动时抛错）", () => {
+  it("弹窗页面包含 elements.ts 依赖的全部 id", () => {
+    const ids = readElementIds();
     const html = readFileSync(
       join(srcDir, manifest.action.default_popup),
       "utf-8",
     );
 
-    expect(html).toContain('id="version"');
-  });
+    // 清单为空说明正则没匹配上（elements.ts 的写法变了），比逐个 id 缺失更难排查。
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids).toEqual([...new Set(ids)]);
 
-  it("弹窗页面包含语言短码元素（缺了会在启动时抛错）", () => {
-    const html = readFileSync(
-      join(srcDir, manifest.action.default_popup),
-      "utf-8",
-    );
-
-    expect(html).toContain('id="localeCode"');
+    // 缺任何一个 id，弹窗都会在模块加载阶段抛错并白屏，因此这里必须全量核对。
+    const missing = ids.filter((id) => !html.includes(`id="${id}"`));
+    expect(missing).toEqual([]);
   });
 });
