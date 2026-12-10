@@ -61,25 +61,29 @@ npm test
 # 测试监听模式，改代码自动重跑
 npm run test:watch
 
-# 用 Prettier 格式化整个项目
+# 用 Prettier 格式化整个项目（会改写文件）
 npm run format
+
+# 只检查格式是否合规，不改文件（CI 用的就是这条）
+npm run format:check
 ```
 
-| 命令                 | 作用                                                                                                                                   |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`        | Vite 开发服务器，改代码即时热更新；预览地址 `http://localhost:5173/popup/popup.html`（构建根目录是 `src`，所以要带上 `popup/` 这一段） |
-| `npm run build`      | 打包到 `dist/`，同时复制 `src/public/` 下的 manifest、图标与 `_locales`                                                                |
-| `npm run package`    | 构建后把 `dist/` 压成 `release/copy-markdown-link-<version>.zip`，可直接上传商店                                                       |
-| `npm run typecheck`  | 只做类型检查（`tsc -b`，分别检查源码与 `tests/`、构建配置两个工程），适合提交前跑一遍                                                  |
-| `npm run lint`       | ESLint（扁平配置，`src` 开启类型感知规则），代码质量不过就报错                                                                         |
-| `npm run lint:fix`   | 同 `lint`，并自动修复可修的项（如 `import type`、未使用变量）                                                                          |
-| `npm test`           | Vitest 跑一次全部单元测试                                                                                                              |
-| `npm run test:watch` | Vitest 监听模式，改代码自动重跑                                                                                                        |
-| `npm run format`     | 按 `.prettierrc` + `.prettierignore` 统一格式（含 import 自动排序）                                                                    |
+| 命令                   | 作用                                                                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`          | Vite 开发服务器，改代码即时热更新；预览地址 `http://localhost:5173/popup/popup.html`（构建根目录是 `src`，所以要带上 `popup/` 这一段） |
+| `npm run build`        | 打包到 `dist/`，同时复制 `src/public/` 下的 manifest、图标与 `_locales`                                                                |
+| `npm run package`      | 构建后把 `dist/` 压成 `release/copy-markdown-link-<version>.zip`，可直接上传商店                                                       |
+| `npm run typecheck`    | 只做类型检查（`tsc -b`，分别检查源码与 `tests/`、构建配置两个工程），适合提交前跑一遍                                                  |
+| `npm run lint`         | ESLint（扁平配置，`src` 开启类型感知规则），代码质量不过就报错                                                                         |
+| `npm run lint:fix`     | 同 `lint`，并自动修复可修的项（如 `import type`、未使用变量）                                                                          |
+| `npm test`             | Vitest 跑一次全部单元测试                                                                                                              |
+| `npm run test:watch`   | Vitest 监听模式，改代码自动重跑                                                                                                        |
+| `npm run format`       | 按 `.prettierrc` + `.prettierignore` 统一格式并改写文件（含 import 自动排序）                                                          |
+| `npm run format:check` | 只检查格式是否合规、不改文件，退出码与 CI 一致                                                                                         |
 
 ### 持续集成
 
-`.github/workflows/ci.yml` 会在每次 push 和每个 PR 上依次执行：`npm ci` → `npm run typecheck` → `npm run lint` → `npx prettier --check .` → `npm run build` → `npm test`。任一步失败即为红灯，不必靠本地记得手动跑。分工上，**ESLint 管代码质量**（未 await 的 Promise、未使用变量、`import type` 等），**Prettier 管格式**，两者不重叠。构建排在测试之前不是笔误：`manifest.test.ts` 里「产物 version 等于 package.json」的断言需要读取 `dist/`，顺序颠倒会让它在 CI 上永远被静默跳过。
+`.github/workflows/ci.yml` 会在每次 push 和每个 PR 上依次执行：`npm ci` → `npm run typecheck` → `npm run lint` → `npm run format:check` → `npm run build` → `npm test`。任一步失败即为红灯，不必靠本地记得手动跑。分工上，**ESLint 管代码质量**（未 await 的 Promise、未使用变量、`import type` 等），**Prettier 管格式**，两者不重叠。构建排在测试之前不是笔误：`manifest.test.ts` 里「产物 version 等于 package.json」的断言需要读取 `dist/`，顺序颠倒会让它在 CI 上永远被静默跳过。
 
 ### 发布打包
 

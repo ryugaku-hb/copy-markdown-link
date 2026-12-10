@@ -93,11 +93,11 @@ jobs:
         run: npm run lint
 
       # 第六步：Prettier 查格式（缩进、引号、换行）。
-      # npx = 直接运行项目里装好的命令行工具，不用写完整路径。
-      # --check 只报告不修改；本地跑 npm run format 会自动改好。
+      # 走 package.json 的 format:check，本地和 CI 是同一条命令，不会各写各的。
+      # --check 只报告不修改；要自动改好跑 npm run format。
       # node_modules、dist 等已在 .prettierignore 排除，不会检查生成物。
       - name: 格式检查
-        run: npx prettier --check .
+        run: npm run format:check
 
       # 第七步：vite build 生成产物到 dist/。
       # 必须排在测试前：tests/manifest.test.ts 里「产物 version 等于 package.json」
