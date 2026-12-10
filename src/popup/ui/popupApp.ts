@@ -80,6 +80,18 @@ export class PopupApp {
       // 焦点默认落在复制按钮上：弹窗唯一的主动作就是它，键盘用户开窗即可按 Enter。
       // preventScroll 避免浏览器为了“把按钮滚进视野”挪动刚入场的内容。
       elements.copyBtn.focus({ preventScroll: true });
+
+      // 扩展弹窗拿到窗口焦点的时间不固定，第一次 focus() 有时会被丢掉，焦点停在 body。
+      // 等窗口真正拿到焦点再补一次，并且只在焦点还停在 body 时动手，不打断用户操作。
+      window.addEventListener(
+        "focus",
+        () => {
+          if (document.activeElement === document.body) {
+            elements.copyBtn.focus({ preventScroll: true });
+          }
+        },
+        { once: true },
+      );
     } catch (error: unknown) {
       // 初始化早期就失败时 settingsForm 还没写入设置，getLocale() 会退回默认语言，
       // 因此这里总能拿到一个可用的 locale。
@@ -155,13 +167,38 @@ export class PopupApp {
         return;
       }
 
-      // 焦点在复制按钮上时，Enter 由浏览器原生转成 click，不用管；
-      // 这里补的是「刚改完前缀就按回车」的场景：先由浏览器提交 change 完成保存，
-      // 再走一次复制流程，省得手回鼠标。
-      if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
+      // 回车复制：焦点在按钮上时走浏览器原生（Enter 转成 click），其余位置由这里兜底，
+      // 因此焦点没落在按钮上（刚打开、点过空白处）也能一按就复制。
+      if (event.key === "Enter") {
+        // 输入法正在组词时，回车是「上屏」，不该顺手复制一次。
+        if (event.isComposing) return;
+        // 语言菜单展开时回车交给菜单，避免「想选语言却复制了一次」。
+        if (this.menuOpen) return;
+        // 自己会消费回车的控件让给原生行为：展开下拉框、菜单里选语言、按钮自身激活。
+        if (this.consumesEnter(event.target)) return;
+        event.preventDefault();
         void this.handleCopy();
       }
     });
+  }
+
+  /**
+   * 判断控件是否自己会消费回车。
+   *
+   * @remarks
+   * 下拉框按回车是展开选项、菜单里的单选框是选项切换、按钮是原生激活，
+   * 这些都要留给浏览器，全局的回车复制只在「按了也没别的作用」的位置生效。
+   *
+   * @param target - 键盘事件的目标元素。
+   * @returns 该让出回车时返回 `true`。
+   * @example
+   * this.consumesEnter(document.getElementById("format")); // => true
+   */
+  private consumesEnter(target: EventTarget | null): boolean {
+    if (target instanceof HTMLSelectElement) return true;
+    if (target instanceof HTMLTextAreaElement) return true;
+    if (target instanceof HTMLButtonElement) return true;
+    return target instanceof Element && elements.localeMenu.contains(target);
   }
 
   /**
