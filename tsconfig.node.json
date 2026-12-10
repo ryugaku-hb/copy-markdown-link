@@ -1,50 +1,107 @@
 {
-  // Node 侧工程：单元测试与两个构建配置。
+  // ============================================================
+  // 这个文件是什么？
+  // ============================================================
+  // 这是根目录 tsconfig.json（总调度）指向的两个子配置之一，专门负责
+  // 「跑在 Node 里」的那部分代码：
+  // - tests/ 下的全部单元测试；
+  // - 根目录的两个构建配置 vite.config.ts、vitest.config.ts。
+  // 跑 npm run typecheck（即 tsc -b）时，这部分代码由本配置检查。
   //
-  // 为什么要和 tsconfig.app.json 分开：这些文件需要 `node:fs`、`process`、`__dirname`
-  // 这类 Node 能力，而扩展源码不该有——分成两个工程，才能让「src 里误用 Node API」
-  // 在类型检查阶段就报错，而不是等到扩展运行时。
+  // 为什么要和 tsconfig.app.json（管 src/ 的那份）分开？
+  // 这些文件需要 node:fs、process、__dirname 这类 Node 能力，而扩展源码不该有。
+  // 分成两个工程、各给各的类型，才能让「src 里误用 Node API」在类型检查阶段
+  // 就报错，而不是等扩展装进浏览器运行时才炸。
   //
-  // 为什么 tests 和配置放一起而不是再拆一个：两者都是 Node 环境、都要读文件、
-  // 都要用同一个 @ 别名，合在一个工程里更省心；将来真需要更细的隔离再拆。
-  "compilerOptions": {
-    "target": "ES2020",
-    // 与 app 工程保持一致：这里跑在 Node 22 上，但目标版本一样不影响任何东西。
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    // 与 app 工程一致，才能正确解析 package.json 的 exports 字段与 @ 别名。
-    "lib": ["ES2020", "DOM"],
-    // 需要 DOM 是因为本工程会顺着 import 编译到 src 里的服务模块
-    // （storage.ts 读 `navigator.language`、clipboard.ts 用 `navigator.clipboard`）。
-    // 这只是「让被引用的源码能通过检查」，不代表测试里可以直接操作 document。
+  // 为什么 tests 和构建配置放在同一个工程，而不是再拆一个？
+  // 两者都是 Node 环境、都要读文件、都用同一个 @ 别名，合在一起更省心；
+  // 将来真需要更细的隔离再拆不迟。
 
+  /* ===================== 基础编译选项 ===================== */
+  // compilerOptions：「怎么编译、怎么检查」的开关集合，思路与 app 工程一致，
+  // 差别只在 types（多了 node）、lib 的用途和 include 的范围。下面逐个解释。
+  "compilerOptions": {
+    // target：按哪个版本的 JS 标准处理代码。与 app 工程保持一致写 ES2020；
+    // 这里跑在 Node 22 上，新语法全都支持，这个值升不升都不影响实际行为。
+    "target": "ES2020",
+
+    // module：模块写法用原生 ESM（import / export）。Vitest 直接在 Node 里跑
+    // ESM，不需要先转成 CommonJS（require / module.exports）。
+    "module": "ESNext",
+
+    // moduleResolution：import 的查找规则，与 app 工程一致用 bundler，
+    // 这样才能正确解析第三方包 package.json 的 exports 字段和下面的 @ 别名。
+    "moduleResolution": "bundler",
+
+    // lib：内置类型说明书。"ES2020" 给 Promise 等 JS 自带类型；这里还要 "DOM"，
+    // 原因新手容易意外：本工程的测试会 import src 里的服务模块，tsc 会顺着
+    // import 把那些源码一起检查，而 storage.ts 用了 navigator.language、
+    // clipboard.ts 用了 navigator.clipboard——不给 DOM 类型，这些被引用的
+    // 源码就过不了检查。注意：这只是「让被引用的源码能通过检查」，
+    // 不代表测试里可以直接操作 document（测试跑在纯 Node 环境，没有页面）。
+    "lib": ["ES2020", "DOM"],
+
+    /* ===================== 路径映射 ===================== */
+    // paths：路径别名，让测试里能写 import ... from "@/domain/linkFormat"，
+    // 不用数 "../../src" 有几层。* 是通配符，"@/*" 对应 "./src/*"。
+    // 这份别名要和另外三处保持一致：tsconfig.app.json 的 paths、Vite 的
+    // resolve.alias、vitest.config.ts 的 alias。不同步就会报「找不到模块」。
     "paths": {
-      // 与 app 工程、Vite、Vitest 的别名保持一致，测试里才能写 `@/domain/...`。
       "@/*": ["./src/*"]
     },
 
+    /* ===================== 严格类型检查 ===================== */
+    // strict：严格模式总开关，与 app 工程一样全开（含 noImplicitAny、
+    // strictNullChecks 等）。测试代码也要受空值检查约束，否则桩数据
+    // （模拟用的假数据）写错了也查不出来，测试就失去意义了。
     "strict": true,
+
+    /* ===================== 模块互操作 ===================== */
+    // esModuleInterop：允许用默认导入引用 CommonJS 格式的包——测试生态里
+    // 不少包还是这种老写法，不开会报类型错误。
     "esModuleInterop": true,
+
+    // skipLibCheck：跳过 node_modules 里第三方 .d.ts 的内部检查，提速，
+    // 也避免不同包之间的类型冲突卡住整体检查。我们自己代码照样严格查。
     "skipLibCheck": true,
+
+    // forceConsistentCasingInFileNames：强制 import 的文件名大小写与磁盘一致。
+    // macOS 不区分大小写、Linux 区分，不强制的话本地能过、CI（ubuntu）报
+    // 「找不到模块」。
     "forceConsistentCasingInFileNames": true,
+
+    // isolatedModules：要求每个文件能独立转译。Vitest 逐个文件「现转现跑」，
+    // 靠的就是这一点；实际影响是只导出类型时要写明 export type。
     "isolatedModules": true,
 
+    /* ===================== 全局类型 ===================== */
+    // types：自动引入哪些全局类型包。这里比 app 工程多了一个 "node"：
+    // - "node"：测试要读 dist/ 和 package.json（见 tests/manifest.test.ts），
+    //   构建配置里要用 __dirname，这些都靠 @types/node 提供类型；
+    // - "chrome"：测试会构造 chrome.tabs.Tab 这样的桩对象，被测试引用的
+    //   storage.ts 也要认识 chrome.storage，所以扩展类型也不能少。
     "types": ["node", "chrome"],
-    // node：测试要读 dist/ 与 package.json（manifest.test.ts），配置里要用 __dirname。
-    // chrome：测试会构造 `chrome.tabs.Tab` 桩对象，被引用的 storage.ts 也要认 chrome.storage。
 
+    /* ===================== 输出控制 ===================== */
+    // noEmit：只做类型检查、不产出 .js。测试由 Vitest 现转现跑，不需要落盘。
     "noEmit": true,
+
+    // tsBuildInfoFile：tsc -b 的增量缓存（.tsbuildinfo）落点，挪进
+    // node_modules/.tmp，项目根目录就不会多出缓存文件。
+    // 小提示：因为开了 noEmit（没有 .js 产物可比对），tsc -b 每次仍会完整
+    // 检查一遍，这份缓存的实际加速作用有限，写它主要是为了管好缓存的落点。
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo"
-    // `tsc -b` 的增量构建缓存，挪进 node_modules，避免根目录多出 .tsbuildinfo。
   },
 
-  "include": [
-    "tests/**/*",
-    // 单元测试。
-    "vite.config.ts",
-    "vitest.config.ts"
-    // 两个配置文件也在这里检查：它们跑在 Node 里，且改动后最容易出错却最不容易被测到。
-  ],
+  // include：本工程检查哪些文件。
+  // - "tests/**/*"：** 表示任意层级子目录，即 tests 下全部（.test.ts 测试
+  //   文件，以及它们引用的测试辅助代码）；
+  // - 两个构建配置单独点名：它们跑在 Node 里，改动最容易出错又最不容易被
+  //   测试覆盖到，所以也纳入类型检查。注意这两个写法不带 **，只匹配根目录
+  //   这一层的同名文件。
+  "include": ["tests/**/*", "vite.config.ts", "vitest.config.ts"],
 
+  // exclude：不检查依赖目录和构建产物，省时间，也避免扫到编译后的 .js。
+  // node_modules 本来就在默认排除名单里，写出来只是明示。
   "exclude": ["node_modules", "dist"]
 }

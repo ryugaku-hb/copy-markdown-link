@@ -3,82 +3,123 @@
 # 对应手工作业：`npm version 1.1.7`（改版本 + 打标签）→ `git push --follow-tags`。
 # 它不依赖 CI 的结果，自己会再跑一遍关键检查。
 
+# name：工作流名，只影响显示，不影响任何执行逻辑。
+# 它出现在 Actions 列表、运行记录标题、PR 检查项里；不写就用文件名 release.yml 代替，想显示中文可直接改成「发布」。
+# 外部也会引用这个名字，比如 README 里的状态徽章 URL 就含工作流名，改名后徽章会失效。
 name: Release
 
-# 只有推 v 开头的标签才触发，推普通分支不会发版。
+# on：声明触发条件，只有列在它下面的事件发生时才启动这个工作流。
 on:
+  # push：有人往仓库推东西时触发。推分支、推标签在 GitHub 眼里都算 push 事件。
   push:
+    # tags：给 push 再加一层过滤——只认「推的是标签」且标签名匹配的情况；
+    # 只写了 tags 没写 branches，所以推普通分支不会跑这份工作流。
     tags:
+      # 匹配哪些标签名。v* 是通配写法（v 后面跟任意字符），v1.1.7、v2.0.0 都命中。
+      # 想收紧可写 v1.*，那就只有 1.x 的标签会发版。
       - "v*"
 
-# 创建 Release 要写仓库内容，而 GITHUB_TOKEN 默认只读，必须显式开，否则最后一步 403。
+# permissions：规定这份工作流的 GITHUB_TOKEN 能干什么。
+# 不写就按仓库设置走（新仓库默认只读）；一旦写了，没列出的权限全变成 none，等于白名单。
 permissions:
+  # contents：仓库内容的权限，代码、标签、Release 及它上传的附件都归这里管。
+  # 设成 write 才能创建 Release；保持只读的话最后一步会 403，这是最常见的失败。
   contents: write
 
+# jobs：任务清单，每个键是一个任务（job）。这里只有一个，
+# 所以全部步骤排在同一台机器上从头跑到尾，中间产生的文件可以互相传递。
 jobs:
+  # release：任务的 id，只在本文件内部使用（如别处写 needs: release），随便起。
+  # 它不显示在界面上，真正显示给人看的是下面那行 name。
   release:
+    # name：任务在 Actions 页面上的显示名，写中文没问题，只影响展示不影响执行。
     name: 构建并发布
+    # runs-on：指定跑在哪台机器上。ubuntu-latest 是 GitHub 每次现开现删的临时虚拟机，
+    # 跑完连文件一起销毁，所以别指望它替你保存任何东西。
     runs-on: ubuntu-latest
+    # steps：步骤清单，本质是个数组，所以每项都以 - 开头。
+    # 按书写顺序串行执行，任一步失败后面全跳过，Release 也就不会创建。
     steps:
+      # 第一步：把仓库代码连标签历史一起拉下来，否则下面读不到标签名、也算不出提交区间。
+      # 行首 - 表示数组里的一项；uses 表示调用别人写好的 action，不必自己敲命令。
       - name: 检出代码
         uses: actions/checkout@v4
+        # with：给 action 传参数的区块，只能写这个 action 支持的键。
         with:
           # 默认只拉最近 1 个提交、没有标签，就算不出「上一个标签到本次」的区间；
           # 0 表示拉全量历史。
           fetch-depth: 0
 
+      # 第二步：装 Node。机器自带的版本不一定是 22，自己装一次才和本地一致。
       - name: 安装 Node
         uses: actions/setup-node@v4
+        # with：传参区块，下面两个键都是 setup-node 支持的。
         with:
+          # 大版本号：写 22 就装 22.x 最新版（package.json 要求 >=20.19）。
           node-version: 22
+          # 按 package-lock.json 缓存下载过的包，装依赖更快。
           cache: npm
 
+      # 第三步：装依赖。run 表示在机器上执行一条 shell 命令，退出码非 0 就算这步失败；
+      # npm ci 则严格按 package-lock.json 精确重装（clean install），会先清空 node_modules。
       - name: 安装依赖
         run: npm ci
 
-      # 双保险：标签名与 package.json 版本不一致时立刻失败，避免 v1.1.7 的 Release
-      # 里躺着 1.1.6 的包。`run: |` 表示下面是多行 shell，整段作为一个命令块执行。
+      # 第四步：双保险，标签名与 package.json 版本不一致时立刻失败，避免 v1.1.7 的
+      # Release 里躺着 1.1.6 的包。`run: |` 表示下面是多行 shell，整段作为一个命令块执行。
+      # 脚本逐行说明：
+      # 1. GITHUB_REF_NAME 是 GitHub 注入的环境变量，推标签时等于标签名（v1.1.7）；
+      #    `${变量#v}` 是前缀删除，从开头去掉一个 v，v1.1.7 → 1.1.7。
+      # 2. `$(命令)` 是命令替换，把输出塞进变量；node -p 执行表达式并打印，
+      #    这里读的是 package.json 的 version 字段。
+      # 3. echo 只把两个版本打进日志，方便看差异，不参与判断。
+      # 4. if [ 条件 ]; then … fi 是判断写法，比较值必须加引号，否则空值会让 [ ] 报语法错。
+      # 5. `::error::` 把消息在日志里标红，但它本身不算失败。
+      # 6. exit 1 才是失败信号：非零退出码 → 这步失败 → 后面全跳过，Release 不创建。
       - name: 校验 tag 与 package.json 版本一致
         run: |
-          # `${变量#v}` 是 shell 的前缀删除：v1.1.7 → 1.1.7。
           TAG_VERSION="${GITHUB_REF_NAME#v}"
-          # `node -p` 执行一段表达式并打印结果。
           PKG_VERSION="$(node -p "require('./package.json').version")"
           echo "tag=$TAG_VERSION package=$PKG_VERSION"
-          # 字符串比较，两边加引号，否则空值会让 [ ] 报语法错。
           if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
-            # `::error::` 是 GitHub 的注解语法，会在日志里标红。
             echo "::error::tag($TAG_VERSION) 与 package.json($PKG_VERSION) 版本不一致"
-            # 非零退出码 = 这一步失败，后面的步骤全部跳过，Release 不会创建。
             exit 1
           fi
 
       # 发版前再跑一遍检查，避免把不合格的产物发出去。
+      # 第五步：类型检查，跑 tsc -b，只查类型、不出产物。
       - name: 类型检查
         run: npm run typecheck
 
+      # 第六步：ESLint 查代码质量问题（没用的变量、可疑写法），规则在 eslint.config.mjs。
       - name: 代码检查
         run: npm run lint
 
+      # 第七步：Vitest 跑一遍单元测试就退出（不是 watch），有失败这步就红，不发版。
       - name: 单元测试
         run: npm test
 
-      # package = 先 vite build 再 node scripts/package.mjs，一步完成构建与打包。
+      # 第八步：package 脚本 = 先 vite build，再跑 node scripts/package.mjs 打 zip；
+      # 产物落在 release/ 目录，是最后一步要上传的附件。
       - name: 构建并打包
         run: npm run package
 
-      # 按提交前缀归类生成说明；`>` 把标准输出写进文件，供下面的 body_path 读取。
+      # 第九步：按提交前缀（feat/fix 等）归类生成说明并打印到标准输出；
+      # `>` 把输出写进 RELEASE_NOTES.md（同名则覆盖），供最后一步的 body_path 读取。
       - name: 生成分类发布说明
         run: node scripts/release-notes.mjs > RELEASE_NOTES.md
 
-      # 第三方 action：把附件和说明发布成 GitHub Release。
+      # 第十步：第三方 action，把附件和说明发布成 GitHub Release，成功后仓库多一条 Releases 记录。
+      # uses 后面是「作者/仓库@版本」，@v2 是它的主版本号，不是你的分支名。
       - name: 创建 GitHub Release
         uses: softprops/action-gh-release@v2
+        # with：这个 action 的入参，下面四个键都是它支持的。
         with:
-          # 通配匹配 release/ 下所有 zip 作为附件。
+          # 通配匹配 release/ 下所有 zip 作为附件，多个模式可写成列表。
           files: release/*.zip
-          # 说明正文来自上一步生成的文件。
+          # 说明正文来自上一步生成的文件；不写就只有标题和标签。
           body_path: RELEASE_NOTES.md
-          # 立即公开，且不标记为预发布。
+          # draft: false = 立刻公开；设 true 会存成草稿，需要手动点发布。
           draft: false
+          # prerelease: false = 不打「预发布」标记；发测试版时改成 true。
           prerelease: false

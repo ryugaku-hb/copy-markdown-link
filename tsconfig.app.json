@@ -1,63 +1,124 @@
 {
-  // 扩展源码工程：只包含 `src/`，只认浏览器与 chrome API。
+  // ============================================================
+  // 这个文件是什么？
+  // ============================================================
+  // 这是根目录 tsconfig.json（总调度）指向的两个子配置之一，专门负责
+  // 「扩展源码」这部分代码：src/ 下的全部 .ts 文件。
+  // 你在 src/ 里写代码时，VS Code 用的就是这份配置；跑 npm run typecheck
+  // （即 tsc -b）时，它也会被检查一遍。
   //
-  // 这里**故意不给** `types: ["node"]`：源码一旦写了 `process.env.XXX`、`__dirname`，
-  // `npm run typecheck` 会立刻报「找不到名称」，而不是留到扩展运行时才炸。
-  // 需要 Node 的代码（测试、构建配置）在 tsconfig.node.json 里。
-  "compilerOptions": {
-    /* ======================== 基础编译选项 ======================== */
-    "target": "ES2020",
-    // 编译目标：ES2020，保留 async/await、可选链 (?.)、空值合并 (??) 等特性，
-    // 不降级成 ES5 那种冗长的兼容代码。扩展只跑在现代 Chrome 上，不需要更老的语法。
-    "module": "ESNext",
-    // 模块系统：原生 ESM，`import` / `export` 原样交给 Vite 处理。
-    "moduleResolution": "bundler",
-    // 解析策略：按打包器的习惯解析（支持 package.json 的 exports 字段、可省略扩展名、
-    // 配合下面的 paths 别名）。与 Vite 的实际行为一致，避免「编辑器能跳转、构建找不到」。
-    "lib": ["ES2020", "DOM"],
-    // 可用的内置类型：ES2020 给 Promise / BigInt / Array.flat 等；
-    // DOM 给 document、window、HTMLElement、addEventListener 等。
-    // 不写 "DOM.Iterable" 是因为本项目只用 NodeListOf 自带的 forEach。
+  // 核心原则：这里只认「浏览器 + chrome 扩展」两套 API。
+  // 故意不给 Node 类型（下面 types 里不写 "node"）：源码一旦误写了
+  // process.env.XXX、__dirname 这类只有 Node 才有的东西，类型检查会立刻报
+  // 「找不到名称」，把错误挡在开发阶段，而不是等扩展装进浏览器运行时才炸。
+  // 真正需要 Node 能力的代码（测试、构建配置）归另一个子配置 tsconfig.node.json 管。
 
-    /* ======================== 路径映射 ======================== */
+  /* ===================== 基础编译选项 ===================== */
+  // compilerOptions：一个「开关集合」，本工程所有「怎么编译、怎么检查」的规则
+  // 都写在里面。下面逐个解释每个开关是干什么的。
+  "compilerOptions": {
+    // target：代码按哪个版本的 JavaScript 标准来处理。
+    // ES2020 表示保留 async/await、可选链 (?.)、空值合并 (??) 这些较新的语法，
+    // 不降级成 ES5 那种冗长的兼容写法。扩展只跑在现代 Chrome 上，这些语法全都
+    // 原生支持，没必要照顾老浏览器。
+    "target": "ES2020",
+
+    // module：模块系统用哪种写法，也就是 import / export 按什么规范理解。
+    // ESNext = 最新的原生 ESM 写法，import / export 原样保留、交给 Vite 处理，
+    // 不转成 Node 老式的 CommonJS（require / module.exports）。
+    "module": "ESNext",
+
+    // moduleResolution：tsc 拿到一句 import 后，按什么规则找到对应的文件。
+    // bundler = 按打包器（Vite）的习惯找：认第三方包 package.json 里的 exports
+    // 字段、允许省略文件扩展名、配合下面的 paths 别名。选它是为了让 tsc 的查找
+    // 行为和 Vite 实际打包时一致，避免「编辑器能跳转、构建却找不到模块」。
+    "moduleResolution": "bundler",
+
+    // lib：给代码提供哪些「内置类型说明书」。tsc 本身不认识 Promise、document
+    // 这些名字，全靠这里引入的类型声明文件（.d.ts）才认识。
+    // - "ES2020"：JS 语言自带的东西，如 Promise、BigInt、Array.flat；
+    // - "DOM"：浏览器提供的东西，如 document、window、HTMLElement。
+    // 不写 "DOM.Iterable"：它只给 DOM 集合加上可迭代能力（影响 for...of 遍历
+    // NodeList 这类写法），本项目遍历全用 forEach，用不到，就不引入。
+    "lib": ["ES2020", "DOM"],
+
+    /* ===================== 路径映射 ===================== */
+    // paths：路径别名。让代码里可以写 import ... from "@/domain/linkFormat"，
+    // 而不用数 "../../" 有几层。"@/*" 里的 * 是通配符，整体意思是
+    // 「@/ 开头的路径，都对应到 ./src/ 下的同名文件」。
+    // 注意两点：
+    // 1. 这里只影响 tsc 和编辑器的查找；真正打包时把 @ 换成实际路径的是
+    //    vite.config.ts 里的 resolve.alias。这份别名在项目里共有四处副本：
+    //    本文件、tsconfig.node.json 的 paths、vite.config.ts、vitest.config.ts，
+    //    改一处就要同步其余三处，否则会出现「编辑器不报错、构建或测试却找不到模块」。
+    // 2. 相对路径按本文件所在目录（项目根目录）算，所以写 ./src/*。
     "paths": {
-      // @ 指向 src，与 vite.config.ts 的 resolve.alias、vitest.config.ts 的 alias 三处保持一致。
       "@/*": ["./src/*"]
     },
 
-    /* ======================== 严格类型检查 ======================== */
+    /* ===================== 严格类型检查 ===================== */
+    // strict：严格模式的总开关，一次打开全部严格检查，包括：
+    // - noImplicitAny：不许出现「类型不明的 any」，逼你把类型写清楚；
+    // - strictNullChecks：null / undefined 必须显式处理，不能随便当正常值用；
+    // - strictFunctionTypes 等其余严格规则。
+    // 这是本项目最重要的一条：chrome API 大量返回「可能不存在」的可选字段
+    // （比如查不到标签页时 tab 是 undefined），靠它才逼出空值判断，少一类运行时崩溃。
     "strict": true,
-    // 打开全部严格检查（noImplicitAny、strictNullChecks、strictFunctionTypes 等）。
-    // 这是本项目最重要的一条：chrome API 大量返回可选字段，靠它才逼出空值判断。
 
-    /* ======================== 模块互操作 ======================== */
+    /* ===================== 模块互操作 ===================== */
+    // esModuleInterop：允许用「默认导入」的方式引用 CommonJS 格式的第三方包
+    // （import xxx from "some-cjs-package"）。不少老包还是 CommonJS 写法，
+    // 不开这个开关，这类导入会报类型错误。
     "esModuleInterop": true,
-    // 允许以默认导入的方式引用 CommonJS 模块（第三方包常见情形）。
+
+    // skipLibCheck：跳过 node_modules 里第三方类型声明文件（.d.ts）的内部检查。
+    // 好处：检查明显提速；也躲开「两个第三方包的类型互相打架」这种我们改不了的
+    // 问题。注意它只跳过「声明文件内部」的检查，我们自己代码的类型照样严格查。
     "skipLibCheck": true,
-    // 跳过 node_modules 里第三方 .d.ts 的检查：显著提速，也避免不同包之间的类型冲突。
+
+    // forceConsistentCasingInFileNames：强制 import 里的文件名大小写和磁盘上
+    // 完全一致。macOS 的文件系统不区分大小写（写错也能找到文件），Linux 区分；
+    // 不强制的话，本地（macOS）能过、CI（ubuntu）却报「找不到模块」。
     "forceConsistentCasingInFileNames": true,
-    // 强制文件名大小写一致：macOS 默认不区分大小写，Linux 区分，不强制的话
-    // 本地能过、CI（ubuntu）报「找不到模块」。
+
+    // isolatedModules：要求每个文件都能「单独」转译，不依赖别的文件的信息。
+    // 因为 Vite 底层的 esbuild 就是一个文件一个文件转的，不会做跨文件分析。
+    // 实际影响：只导出类型的地方必须写明 export type，否则单独转译时 tsc/esbuild
+    // 分不清它是类型还是值，可能留下一个运行时不存在的空导入。
     "isolatedModules": true,
-    // 要求每个文件都能被单独转译（Vite / esbuild 就是一个文件一个文件转的）。
-    // 它会让 `export type` 之类的写法必须显式，避免运行时留下空导入。
 
-    /* ======================== 全局类型 ======================== */
+    /* ===================== 全局类型 ===================== */
+    // types：自动引入哪些「全局类型包」。这里只写 "chrome"，即 @types/chrome，
+    // 它让 tsc 认识 chrome.tabs、chrome.storage 这些扩展 API。
+    // 两个新手易混点：
+    // 1. types 只管「自动引入的全局类型」；用 import 显式引进来的类型不受它限制。
+    // 2. 故意不写 "node"——原因见文件开头：让源码里误用 Node API 立刻报错。
+    // 另外：代码里的版本号常量 __APP_VERSION__ 不靠全局类型包，由
+    // src/domain/version.ts 自己用 declare 声明（它的真实值由 Vite 构建时注入）。
     "types": ["chrome"],
-    // 只引入 chrome 扩展的全局类型（chrome.tabs、chrome.storage…）。
-    // 注意这里没有 "node"——原因见文件开头。
-    // 版本号常量 __APP_VERSION__ 的声明写在 src/domain/version.ts 里，不依赖全局 d.ts。
 
-    /* ======================== 输出控制 ======================== */
+    /* ===================== 输出控制 ===================== */
+    // noEmit：只做类型检查，不产出任何 .js 文件。
+    // 真正生成产物的是 Vite（npm run build）；tsc 在这里只当「检查员」，
+    // 不当「编译器」，两边各司其职，不会出现两份产物打架。
     "noEmit": true,
-    // 只做类型检查，不产出文件：真正的编译交给 Vite。
+
+    // tsBuildInfoFile：tsc -b 存放增量构建缓存（.tsbuildinfo）的位置。
+    // 不写的话默认落在本文件旁边，项目里就会多出碍眼的缓存文件；这里挪进
+    // node_modules/.tmp，根目录保持干净，也不用往 .gitignore 里加规则。
+    // 小提示：因为上面开了 noEmit（没有 .js 产物可比对），tsc -b 每次仍会完整
+    // 检查一遍，这份缓存的实际加速作用有限，写它主要是为了管好缓存的落点。
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo"
-    // `tsc -b`（增量构建）的缓存文件。默认会丢在项目根目录，
-    // 这里挪进 node_modules，根目录就不会多出 .tsbuildinfo，也不用写进 .gitignore。
   },
 
+  // include：这个工程管哪些文件。"src/**/*" 里的 ** 表示「任意层级子目录」，
+  // 所以 src 下所有文件都算进来（tsc 只挑其中的 .ts 等可识别类型）。
+  // 测试与构建配置不在这里，归 tsconfig.node.json 管——这样写浏览器代码时
+  // 根本看不到 fs / process，误用会立刻报错（配合上面 types 不写 node）。
   "include": ["src/**/*"],
-  // 只检查源码。tests 与构建配置在 tsconfig.node.json 里，浏览器代码里也就看不到 fs / process。
 
+  // exclude：在 include 圈定的范围里再排除这些目录。
+  // - node_modules：第三方依赖，本来就在 tsc 的默认排除名单里，写出来只是明示；
+  // - dist：构建产物（.js），排除它是防止以后改 include 时把产物卷进来检查。
   "exclude": ["node_modules", "dist"]
 }
