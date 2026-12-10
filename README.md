@@ -200,7 +200,7 @@ copy-markdown-link/
 - **默认语言**：从没选过语言时，按浏览器界面语言猜一次——`chrome.i18n.getUILanguage()` 取到 `zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant` 归为繁體中文，其余按主语言标签匹配 `ja` / `ko` / `en` / `zh`；识别不出（如 `fr-FR`）或存储里的值非法时回退到简体中文
 - **存储优先**：`chrome.storage.local` 里一旦有合法的 `locale` 就以它为准（切换语言时立即写入，点「复制链接」时也会连同其他设置一起落盘），此后浏览器语言变化不再影响界面
 - **切换位置**：弹窗标题行右侧的按钮，由线框地球图标与当前语言短码组成（`中` / `繁` / `EN` / `日` / `한`）。点击后在小面板里列出五种语言全名（原生单选框，支持方向键切换，选中项行尾打勾），选中即应用并收起面板；点击面板外部或按 Esc 也会收起。按钮整体约 38×26px，与标题同行，不会挤压副标题或主流程的布局；短码让用户一眼看出当前是哪种语言，也让切换语言时按钮宽度几乎不跳动
-- **持久化**：切换语言后立即写入 `chrome.storage.local` 的 `locale` 字段，下次打开弹窗按保存值渲染；前后缀仍保持「点击复制时才保存」的懒保存策略
+- **持久化**：切换语言后立即写入 `chrome.storage.local` 的 `locale` 字段，下次打开弹窗按保存值渲染；前缀 / 后缀同样是即时保存（输入框失去焦点或按回车时写入），点「复制链接」时再做一次兜底写入
 - **实现方式**：`domain/i18n.ts` 维护五份文案表，HTML 用 `data-i18n` / `data-i18n-placeholder` / `data-i18n-aria-label` 标记，`ui/localize.ts` 负责写回 DOM；服务层抛 `AppError` 错误码，由 `localizeError()` 按当前语言翻译，因此错误提示也会跟随语言变化
 - **扩展名称与描述**：`src/public/_locales/<语言>/messages.json` 提供五语言文案，manifest 用 `__MSG_extName__` / `__MSG_extDescription__` / `__MSG_actionTitle__` 引用，`chrome://extensions` 列表、右键菜单与商店页由 Chrome 按浏览器语言自动选择。`default_locale` 为 `zh_CN`，未被覆盖的语言显示简体中文。两套体系靠 `domain/i18n.ts` 的 `CHROME_LOCALES`（`zh-CN` ↔ `zh_CN`）对齐，`manifest.test.ts` 会校验目录集合与键集合完全一致
 
@@ -217,7 +217,7 @@ copy-markdown-link/
 ## 8. 已知限制
 
 - `chrome://`、`edge://`、`about:`、扩展商店等受保护页面无法读取内容，会提示复制失败
-- 前缀 / 后缀是在点击「复制链接」时写入存储的，改完直接关闭弹窗不会保存；界面语言则是切换即保存
+- 前缀 / 后缀在输入框失焦或按回车时写入存储，与界面语言同为即时保存；若改完不离开输入框就直接关弹窗（未触发 change），这次改动仍会丢失
 - 弹窗打开时会先渲染一份简体中文静态文本，脚本执行后立刻替换为目标语言（已保存的，或按浏览器语言探测出的），非中文用户可能看到极短闪动
 - `_locales` 的 `default_locale` 是 `zh_CN`：浏览器语言不在支持的五种之内时，扩展名与描述显示简体中文。若更希望这类用户看到英文，把 `default_locale` 改成 `en` 即可（但需与 `DEFAULT_LOCALE` 保持一致，`manifest.test.ts` 会拦住不一致的改动）
 

@@ -111,6 +111,15 @@ export class PopupApp {
       void this.handleLocaleMenuChange(event);
     });
 
+    // 前后缀改动后立即保存：`change` 在输入框失焦或按回车时触发，值没变则不会触发，
+    // 因此不会像 `input` 那样每敲一个字就写一次存储。
+    // 这样改完直接关掉弹窗也不会丢，与语言「切换即保存」保持一致。
+    for (const input of [elements.prefixInput, elements.suffixInput]) {
+      input.addEventListener("change", () => {
+        void this.handleTextSettingChange();
+      });
+    }
+
     // 点击菜单与按钮之外的区域时收起菜单。
     document.addEventListener("click", (event) => {
       const target = event.target;
@@ -187,8 +196,8 @@ export class PopupApp {
    * 应用并保存新的界面语言。
    *
    * 立即刷新文案并隐藏旧的提示/预览，避免出现两种语言混排；
-   * 语言属于即时生效的偏好，因此这里立即写入存储，
-   * 而不是像前后缀那样等到点击复制时才保存。
+   * 语言属于即时生效的偏好，因此这里立即写入存储——
+   * 前后缀也走同一策略（见 handleTextSettingChange），两者不再有先后差异。
    *
    * @param locale - 新的界面语言。
    * @returns 保存完成后 resolve，无返回值。
@@ -215,9 +224,33 @@ export class PopupApp {
   }
 
   /**
+   * 保存前缀 / 后缀的改动。
+   *
+   * @remarks
+   * 绑定的是 `change` 而不是 `input`：`input` 每敲一个字符触发一次，会把存储写爆；
+   * `change` 只在值真的变了、并且输入框失焦（或按回车）时触发一次。
+   * 这里静默保存——改前后缀不需要额外提示，用户本来就在看着输入框。
+   *
+   * @returns 保存完成后 resolve，无返回值。
+   * @example
+   * // 由 #prefix / #suffix 的 change 事件触发，无需手动调用。
+   */
+  private async handleTextSettingChange(): Promise<void> {
+    try {
+      await storage.saveSettings(settingsForm.readSettings());
+    } catch (error: unknown) {
+      // 保存失败不打断用户：给一条警告，界面继续可用，下次改动会再试一次。
+      feedback.showStatus(
+        localizeError(error, settingsForm.getLocale()),
+        "warning",
+      );
+    }
+  }
+
+  /**
    * 处理复制按钮点击。
    *
-   * 流程：收起版本号 → 读取表单 → 懒保存设置 → 读取当前页 → 生成链接文本 →
+   * 流程：收起版本号 → 读取表单 → 兜底保存设置 → 读取当前页 → 生成链接文本 →
    * 写入剪贴板 → 展示成功提示与预览。
    * 任一步失败都会展示当前语言下的错误状态，并在预览区给出具体原因。
    *
@@ -238,7 +271,8 @@ export class PopupApp {
     try {
       const settings = settingsForm.readSettings();
 
-      // 懒保存：只在真正复制时写一次存储，避免改动设置时频繁写盘。
+      // 兜底保存：前后缀与语言在改动时已即时落盘，这里再写一次是防止
+      // 「改完立刻点复制、change 还没触发」这类时序漏网；值相同，写入无副作用。
       await storage.saveSettings(settings);
 
       const page = await getCurrentPageInfo();
