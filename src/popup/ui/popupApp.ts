@@ -111,12 +111,16 @@ export class PopupApp {
       void this.handleLocaleMenuChange(event);
     });
 
-    // 前后缀改动后立即保存：`change` 在输入框失焦或按回车时触发，值没变则不会触发，
-    // 因此不会像 `input` 那样每敲一个字就写一次存储。
+    // 格式、前缀、后缀改动后立即保存：`change` 对下拉框是选中另一项、对输入框是失焦或回车，
+    // 值没变都不会触发，因此不像 `input` 那样每敲一个字写一次存储。
     // 这样改完直接关掉弹窗也不会丢，与语言「切换即保存」保持一致。
-    for (const input of [elements.prefixInput, elements.suffixInput]) {
-      input.addEventListener("change", () => {
-        void this.handleTextSettingChange();
+    for (const control of [
+      elements.formatSelect,
+      elements.prefixInput,
+      elements.suffixInput,
+    ]) {
+      control.addEventListener("change", () => {
+        void this.handleSettingChange();
       });
     }
 
@@ -197,7 +201,7 @@ export class PopupApp {
    *
    * 立即刷新文案并隐藏旧的提示/预览，避免出现两种语言混排；
    * 语言属于即时生效的偏好，因此这里立即写入存储——
-   * 前后缀也走同一策略（见 handleTextSettingChange），两者不再有先后差异。
+   * 格式与前后缀也走同一策略（见 handleSettingChange），三者不再有先后差异。
    *
    * @param locale - 新的界面语言。
    * @returns 保存完成后 resolve，无返回值。
@@ -224,18 +228,18 @@ export class PopupApp {
   }
 
   /**
-   * 保存前缀 / 后缀的改动。
+   * 保存格式、前缀、后缀的改动。
    *
    * @remarks
    * 绑定的是 `change` 而不是 `input`：`input` 每敲一个字符触发一次，会把存储写爆；
-   * `change` 只在值真的变了、并且输入框失焦（或按回车）时触发一次。
-   * 这里静默保存——改前后缀不需要额外提示，用户本来就在看着输入框。
+   * `change` 对下拉框是选中另一项、对输入框是失焦或按回车，且值没变时不触发。
+   * 这里静默保存——改设置不需要额外提示，用户本来就在看着控件。
    *
    * @returns 保存完成后 resolve，无返回值。
    * @example
-   * // 由 #prefix / #suffix 的 change 事件触发，无需手动调用。
+   * // 由 #format / #prefix / #suffix 的 change 事件触发，无需手动调用。
    */
-  private async handleTextSettingChange(): Promise<void> {
+  private async handleSettingChange(): Promise<void> {
     try {
       await storage.saveSettings(settingsForm.readSettings());
     } catch (error: unknown) {
@@ -271,7 +275,7 @@ export class PopupApp {
     try {
       const settings = settingsForm.readSettings();
 
-      // 兜底保存：前后缀与语言在改动时已即时落盘，这里再写一次是防止
+      // 兜底保存：格式、前后缀与语言在改动时已即时落盘，这里再写一次是防止
       // 「改完立刻点复制、change 还没触发」这类时序漏网；值相同，写入无副作用。
       await storage.saveSettings(settings);
 
