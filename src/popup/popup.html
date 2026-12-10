@@ -68,34 +68,37 @@
         <select id="format" class="field-control"></select>
       </div>
 
-      <!-- 链接前缀 -->
-      <div class="field">
-        <label for="prefix" class="field-label" data-i18n="prefixLabel"
-          >前缀（可选）</label
-        >
-        <input
-          id="prefix"
-          type="text"
-          class="field-control"
-          placeholder="例如：★ "
-          data-i18n-placeholder="prefixPlaceholder"
-          autocomplete="off"
-        />
-      </div>
+      <!-- 前缀与后缀并排：两个都是短文本（★、🔗 之类），竖排会白白多占一行高度 -->
+      <div class="field-row">
+        <!-- 链接前缀 -->
+        <div class="field">
+          <label for="prefix" class="field-label" data-i18n="prefixLabel"
+            >前缀（可选）</label
+          >
+          <input
+            id="prefix"
+            type="text"
+            class="field-control"
+            placeholder="例如：★ "
+            data-i18n-placeholder="prefixPlaceholder"
+            autocomplete="off"
+          />
+        </div>
 
-      <!-- 链接后缀 -->
-      <div class="field">
-        <label for="suffix" class="field-label" data-i18n="suffixLabel"
-          >后缀（可选）</label
-        >
-        <input
-          id="suffix"
-          type="text"
-          class="field-control"
-          placeholder="例如： 🔗"
-          data-i18n-placeholder="suffixPlaceholder"
-          autocomplete="off"
-        />
+        <!-- 链接后缀 -->
+        <div class="field">
+          <label for="suffix" class="field-label" data-i18n="suffixLabel"
+            >后缀（可选）</label
+          >
+          <input
+            id="suffix"
+            type="text"
+            class="field-control"
+            placeholder="例如： 🔗"
+            data-i18n-placeholder="suffixPlaceholder"
+            autocomplete="off"
+          />
+        </div>
       </div>
 
       <!-- 复制按钮、状态提示与预览：三者放在同一组，用统一的 8px 间距，避免提示上下边距一大一小 -->

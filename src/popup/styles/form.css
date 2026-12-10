@@ -11,6 +11,19 @@
   gap: var(--gap-field);
 }
 
+/*
+ * 前缀与后缀并排一行。
+ *
+ * 两者都只放极短装饰（★、🔗、「- 」之类），竖排会各占一整行约 60px；
+ * 并排后只算一行高度，344px 的总宽下每列仍有 ~150px，放得下 8 个汉字。
+ * 用 grid 而不是 flex：两列默认等宽，标签长短不影响输入框对齐。
+ */
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
 /* 链接格式一行：标签与下拉框的间距略大，与设计稿保持一致。 */
 .field--format {
   gap: 10px;
