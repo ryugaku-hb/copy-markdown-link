@@ -41,6 +41,9 @@ import { join, resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 // vite-plugin-html：第三方插件，用来压缩 HTML（去注释、压空白），用在文末 plugins 里。
 import { createHtmlPlugin } from "vite-plugin-html";
+// ./alias：本仓库自己的模块，`@` 别名的唯一来源；下面 resolve.alias 直接用它生成。
+// 之所以不在本文件里内联写死，是为了和 vitest.config.ts 共用同一份定义，避免两处漂移。
+import { createAlias } from "./alias";
 
 // ===================== 辅助函数一：清理 macOS 垃圾文件 =====================
 /**
@@ -229,18 +232,10 @@ export default defineConfig({
 
   // resolve：模块路径解析规则。这里配「别名」，让 import "@/xxx" 能找到真实文件。
   resolve: {
-    // alias：键是代码里写的别名，值是它实际指向的目录（必须是绝对路径，
-    // 所以套一层 resolve 把相对路径转成绝对的）。
-    alias: {
-      // "@" 指向 src：跨目录引用统一写 "@/domain/xxx"，不用数 "../../../" 有几层。
-      // 重要：这份别名在项目里共有四处副本，改任何一处都要同步其余三处——
-      // 1. 本文件的 resolve.alias（开发/构建时用）；
-      // 2. vitest.config.ts 的 resolve.alias（测试运行时用）；
-      // 3. tsconfig.app.json 的 paths（src 源码的类型检查与编辑器跳转用）；
-      // 4. tsconfig.node.json 的 paths（测试与构建配置的类型检查用）。
-      // 不同步的典型症状：类型检查能过、构建或测试却报「找不到模块」，或反过来。
-      "@": resolve(__dirname, "src"),
-    },
+    // alias：键是代码里写的别名，值是它实际指向的目录。
+    // 具体内容来自仓库根的 alias.ts，这里只把「本文件所在目录」传过去；改别名去改那个文件。
+    // 另一个消费者是 vitest.config.ts；两份 tsconfig 的 paths 由 tests/alias.test.ts 盯着。
+    alias: createAlias(__dirname),
   },
 
   // plugins：插件数组，构建时按顺序挂载执行。

@@ -14,7 +14,7 @@
  *
  * 一个最容易踩的坑：Vitest 虽然和 Vite 同家族，但只要项目里存在
  * vitest.config.ts，它就「只读这一份」，不会和 vite.config.ts 自动合并。
- * 所以下面的别名必须和构建配置手动保持一致，改一处要同步其余几处（详见 alias 处注释）。
+ * 所以别名要在这里再配一次——内容不用手抄，来自仓库根的 alias.ts。
  *
  * 另外，本文件自身也在类型检查范围内：tsconfig.node.json 的 include 点名了
  * vitest.config.ts，所以这里写错类型，npm run typecheck 会报错。
@@ -23,16 +23,13 @@
  */
 
 // ===================== 导入区 =====================
-// resolve：来自 Node 内置的路径模块，作用是把路径片段拼成「绝对路径」
-// （从磁盘根目录开始的完整路径，如 /Users/xxx/项目/src）。它只做字符串运算，
-// 不读写磁盘。"node:" 前缀是显式标明「这是 Node 内置模块」的规范写法，
-// 和老写法 "path" 指向同一个模块。
-import { resolve } from "node:path";
 // defineConfig：一个「原样返回传入对象」的辅助函数，本身不改变任何配置，
 // 唯一作用是给编辑器提供类型提示——写错字段名、填错值类型时编辑器立刻标红。
 // 注意必须从 "vitest/config" 导入而不是从 "vite" 导入：只有这份的类型定义
 // 才认识下面的 test 字段；从 vite 导入的话，写 test 配置会被报「没有这个字段」。
 import { defineConfig } from "vitest/config";
+// ./alias：`@` 别名的唯一来源，和 vite.config.ts 共用同一份，避免两边各写一遍。
+import { createAlias } from "./alias";
 
 // ===================== 配置主体 =====================
 // export default：把配置对象作为本模块的「默认导出」，Vitest 启动时来读它。
@@ -40,25 +37,12 @@ export default defineConfig({
   // ---------- resolve：模块路径解析规则 ----------
   // 这一块和 vite.config.ts 里的 resolve 是同一套概念：告诉工具「代码里的
   // import 路径该怎么对应到真实文件」。这里只配了别名（alias）。
-  // 再强调一次：这份配置不会和 vite.config.ts 自动合并（原因见文件头），
-  // 两边要手动保持一致。
+  // 再强调一次：这份配置不会和 vite.config.ts 自动合并（原因见文件头）。
   resolve: {
-    // alias：别名表。键 = 代码里写的简写，值 = 它实际指向的目录。
-    // 值必须是绝对路径（相对路径在不同启动目录下会指错地方），所以套一层
-    // resolve(__dirname, "src")：__dirname 是「本文件所在目录」的绝对路径
-    // （本项目里就是项目根目录），拼上 "src" 得到 src 的绝对路径。
-    alias: {
-      // "@" 指向 src：测试里可以直接写 import ... from "@/domain/linkFormat"，
-      // 不必数 "../../src" 有几层目录，文件挪位置也不用改一堆相对路径。
-      //
-      // 重要：这份别名在项目里共有四处副本，改任何一处都要同步其余三处——
-      // 1. 本文件的 resolve.alias（测试运行时用）；
-      // 2. vite.config.ts 的 resolve.alias（开发/构建时用）；
-      // 3. tsconfig.app.json 的 paths（src 源码的类型检查与编辑器跳转用）；
-      // 4. tsconfig.node.json 的 paths（测试与构建配置的类型检查用）。
-      // 不同步的典型症状：类型检查能过但测试报「找不到模块」，或反过来。
-      "@": resolve(__dirname, "src"),
-    },
+    // alias：内容由 createAlias 生成，值一定是绝对路径（相对路径会按启动目录解析，
+    // 换个目录启动就指错地方）。__dirname 是「本文件所在目录」，本项目里就是仓库根。
+    // 想改别名指向哪儿，去改仓库根的 alias.ts，不要在这里硬编码。
+    alias: createAlias(__dirname),
   },
 
   // ---------- test：Vitest 专属配置块 ----------

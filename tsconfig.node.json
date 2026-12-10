@@ -96,10 +96,9 @@
   // include：本工程检查哪些文件。
   // - "tests/**/*"：** 表示任意层级子目录，即 tests 下全部（.test.ts 测试
   //   文件，以及它们引用的测试辅助代码）；
-  // - 两个构建配置单独点名：它们跑在 Node 里，改动最容易出错又最不容易被
-  //   测试覆盖到，所以也纳入类型检查。注意这两个写法不带 **，只匹配根目录
-  //   这一层的同名文件。
-  "include": ["tests/**/*", "vite.config.ts", "vitest.config.ts"],
+  // - 三个构建配置单独点名（含被它们 import 的 alias.ts）：它们跑在 Node 里，
+  //   改动最容易出错又最不容易被测试覆盖到。这三个写法不带 **，只匹配根目录这一层。
+  "include": ["tests/**/*", "vite.config.ts", "vitest.config.ts", "alias.ts"],
 
   // exclude：不检查依赖目录和构建产物，省时间，也避免扫到编译后的 .js。
   // node_modules 本来就在默认排除名单里，写出来只是明示。

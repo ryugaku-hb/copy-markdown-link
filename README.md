@@ -177,6 +177,7 @@ copy-markdown-link/
 ├── .github/workflows/ci.yml     # 持续集成：类型 / 代码 / 测试 / 格式 / 构建
 ├── .github/workflows/release.yml # 推 v* 标签：校验版本一致、构建、发 Release
 ├── eslint.config.mjs            # ESLint 扁平配置（src 开启类型感知规则）
+├── alias.ts                     # `@` 别名的唯一来源（vite / vitest 共用，两份 tsconfig 由测试盯住）
 ├── vitest.config.ts             # 测试配置（node 环境 + @ 别名）
 ├── vite.config.ts               # 单入口（popup）、构建时注入 manifest 版本、@ 路径别名
 ├── tsconfig.json                # 解决方案入口：只串起下面两个子工程
