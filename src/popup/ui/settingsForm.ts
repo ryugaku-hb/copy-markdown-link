@@ -10,6 +10,8 @@ import type { Locale } from "@/domain/i18n";
 import { DEFAULT_LOCALE, LOCALE_NAMES } from "@/domain/i18n";
 import { isLinkFormat, linkFormats } from "@/domain/linkFormat";
 import type { Settings } from "@/domain/settings";
+import type { ThemeId } from "@/domain/theme";
+import { DEFAULT_THEME } from "@/domain/theme";
 import { elements } from "./elements";
 
 /**
@@ -23,6 +25,16 @@ import { elements } from "./elements";
  * 不再各自保留副本——两份状态靠手工同步，迟早会漂。
  */
 let currentLocale: Locale = DEFAULT_LOCALE;
+
+/**
+ * 当前主题——全应用唯一的主题状态。
+ *
+ * @remarks
+ * 与语言同理：主题按钮没有原生表单控件可以当数据源，
+ * 因此在这里存一份供 `readSettings()` 读取，DOM 上的 `data-theme` 由 `setTheme()` 同步。
+ * 真正决定配色的仍是 `styles/theme.css`，这里只负责“换哪个”和“按钮选中态”。
+ */
+let currentTheme: ThemeId = DEFAULT_THEME;
 
 /**
  * 重建语言菜单项，并把当前语言标记为选中。
@@ -61,6 +73,44 @@ function renderLocaleMenuItems(): void {
  * 设置表单控制器，统一管理语言菜单、格式下拉框与前后缀输入框。
  */
 export const settingsForm = {
+  /**
+   * 读取当前主题。
+   *
+   * @returns 当前主题；尚未加载设置时为 `DEFAULT_THEME`。
+   * @example
+   * settingsForm.getTheme(); // => "pixel"
+   */
+  getTheme(): ThemeId {
+    return currentTheme;
+  },
+
+  /**
+   * 切换主题：写入 `<html data-theme>` 并刷新按钮选中态。
+   *
+   * 只改状态与 DOM，不接触存储；持久化由调用方负责。
+   * 配色本身不在这里拼，全部落在 `styles/theme.css` 的变量覆盖里，
+   * 因此新增主题不需要改这个函数。
+   *
+   * @param theme - 目标主题。
+   * @returns 无返回值。
+   * @example
+   * settingsForm.setTheme("pixel");
+   */
+  setTheme(theme: ThemeId): void {
+    currentTheme = theme;
+    // 挂在 <html> 上而不是 .card 上：背景色、点阵纹理都要跟着换，范围是整个页面。
+    document.documentElement.dataset.theme = theme;
+
+    elements.themePicker
+      .querySelectorAll<HTMLButtonElement>("[data-theme-value]")
+      .forEach((chip) => {
+        const active = chip.dataset.themeValue === theme;
+        chip.classList.toggle("is-active", active);
+        // aria-pressed 让读屏软件也能听出当前是哪一款。
+        chip.setAttribute("aria-pressed", String(active));
+      });
+  },
+
   /**
    * 读取当前界面语言。
    *
@@ -126,6 +176,7 @@ export const settingsForm = {
     elements.formatSelect.value = settings.linkFormat;
     currentLocale = settings.locale;
     renderLocaleMenuItems();
+    this.setTheme(settings.theme);
   },
 
   /**
@@ -152,6 +203,7 @@ export const settingsForm = {
       suffix: elements.suffixInput.value,
       linkFormat: format,
       locale: currentLocale,
+      theme: currentTheme,
     };
   },
 };

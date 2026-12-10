@@ -9,6 +9,7 @@ import { localizeError } from "@/domain/errors";
 import type { Locale } from "@/domain/i18n";
 import { isLocale, t } from "@/domain/i18n";
 import { linkFormats } from "@/domain/linkFormat";
+import { isTheme } from "@/domain/theme";
 import { APP_VERSION } from "@/domain/version";
 import { copyText } from "@/services/clipboard";
 import { getCurrentPageInfo } from "@/services/currentPage";
@@ -139,6 +140,19 @@ export class PopupApp {
         void this.handleSettingChange();
       });
     }
+
+    // 主题三选一：点击即应用并保存，与语言、格式走同一条「即时生效」策略。
+    elements.themePicker.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const chip = target?.closest<HTMLButtonElement>("[data-theme-value]");
+      const theme = chip?.dataset.themeValue;
+
+      // 点到的不是主题按钮、或者点的就是当前主题，都直接忽略，免得白写一次存储。
+      if (!isTheme(theme) || theme === settingsForm.getTheme()) return;
+
+      settingsForm.setTheme(theme);
+      void this.handleSettingChange();
+    });
 
     // 点击菜单与按钮之外的区域时收起菜单。
     document.addEventListener("click", (event) => {

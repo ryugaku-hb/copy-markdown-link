@@ -1,0 +1,670 @@
+/*
+ * 主题：像素风、小票风、孟菲斯、包豪斯与手册风。
+ *
+ * 做法是把 `base.css` 里那套变量的值整体换掉，组件规则一行都不用改；
+ * 少数没法靠变量的地方（下拉箭头这类内嵌 SVG 的 data URI、斜切与硬阴影的按钮形态）
+ * 在文件后半段单独覆盖。
+ *
+ * 为什么不用 `.dark` 这样的类名：`data-theme` 能表达“当前是哪一款”，
+ * 而类名只能表达“是不是某款”，三款以上就要靠组合判断。
+ * 选择器优先级都是 `[data-theme] ...`，因此自然盖过同名的默认规则。
+ */
+
+/* ============================ 小票 ============================ */
+
+/*
+ * 小票风：一张热敏纸。
+ *
+ * 辨识度只靠两件事——纸白卡片上下两排齿孔（撕纸的缺口），以及全等宽字加虚线分隔。
+ * 它和像素风都算“纸”，区别在像素风是粗墨线配硬阴影，这里一条多余的线都不加。
+ */
+
+[data-theme="receipt"] {
+  /* 全部直角：纸不会自己拐圆角 */
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-xl: 0px;
+
+  --color-page: #d8d3c8;
+  --color-surface: #fbf9f4;
+  --color-surface-subtle: #f2efe7;
+  --color-border: #c9c2b4;
+  --color-border-strong: #8a8375;
+  --color-border-hover: #2b2823;
+  --color-text: #2b2823;
+  --color-text-muted: #7a7364;
+  --color-text-body: #3a352c;
+  --color-accent: #b23a3a;
+  --color-primary: #1c1a16;
+  --color-primary-hover: #3a352c;
+  --color-primary-active: #000000;
+  --color-success: #2f6b3f;
+  --color-error: #b23a3a;
+  --color-warning: #8a6a12;
+
+  --shadow-card: 0 10px 22px -14px #6b6457;
+  --shadow-menu: 0 12px 24px -12px #6b6457;
+}
+
+/* 桌面：比纸暗一档的灰，加 3px 一循环的细噪点，让纸片看着是“放”上去的 */
+[data-theme="receipt"] body {
+  background-color: var(--color-page);
+  background-image: radial-gradient(rgb(0 0 0 / 0.05) 0.5px, transparent 0.6px);
+  background-size: 3px 3px;
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace;
+  letter-spacing: 0.01em;
+}
+
+/*
+ * 卡片：上下两排齿孔。
+ *
+ * 齿孔是两层 radial-gradient 平铺出来的缺口，缺口颜色必须等于桌面色，
+ * 否则看起来是一圈小圆点，而不是撕下来的边。
+ */
+[data-theme="receipt"] .card {
+  border: none;
+  background-color: var(--color-surface);
+  background-image:
+    radial-gradient(
+      circle at 4px 0,
+      var(--color-page) 3.2px,
+      transparent 3.4px
+    ),
+    radial-gradient(
+      circle at 4px 100%,
+      var(--color-page) 3.2px,
+      transparent 3.4px
+    );
+  background-size:
+    9px 6px,
+    9px 6px;
+  background-position:
+    0 0,
+    0 100%;
+  background-repeat: repeat-x, repeat-x;
+}
+
+/* 副标题上一条虚线：小票里“抬头”与明细的分界 */
+[data-theme="receipt"] .subtitle {
+  border-top: 1px dashed #b8b0a0;
+  padding-top: 5px;
+  font-size: 11px;
+  letter-spacing: 0;
+  color: var(--color-text-muted);
+}
+
+[data-theme="receipt"] .app-title {
+  font-size: 14px;
+  letter-spacing: 0.1em;
+}
+
+/* 标题前一个红方块，像小票上盖的章 */
+[data-theme="receipt"] .app-title::before {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  background: var(--color-accent);
+  content: "";
+  vertical-align: 1px;
+  transform: none;
+}
+
+[data-theme="receipt"] .field-control {
+  border: 1px solid #b8b0a0;
+  background-color: var(--color-surface);
+}
+
+[data-theme="receipt"] .field-control:focus {
+  border-color: var(--color-text);
+  box-shadow: inset 0 0 0 1px var(--color-text);
+}
+
+[data-theme="receipt"] select.field-control {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%232b2823' stroke-width='3' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* 复制按钮：整张小票最后那条黑色合计行 */
+[data-theme="receipt"] .copy-btn {
+  border: none;
+  border-top: 1px dashed #b8b0a0;
+  background: var(--color-primary);
+  color: var(--color-surface);
+  letter-spacing: 0.12em;
+  box-shadow: none;
+}
+
+[data-theme="receipt"] .copy-btn::before {
+  margin: 0;
+  content: "";
+}
+
+[data-theme="receipt"] .copy-btn:hover {
+  background: #000000;
+  transform: none;
+}
+
+/* 覆盖全局那条硬编码的绿色焦点环，改成纸面上的细黑框 */
+[data-theme="receipt"] .copy-btn:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+[data-theme="receipt"] .theme-chip {
+  border: 1px dashed #b8b0a0;
+  background: transparent;
+  color: #5a5346;
+  letter-spacing: 0;
+}
+
+[data-theme="receipt"] .theme-chip.is-active {
+  border: 1px solid var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+[data-theme="receipt"] .locale-btn:hover,
+[data-theme="receipt"] .locale-item:hover {
+  background: var(--color-surface-subtle);
+}
+
+[data-theme="receipt"] .preview {
+  border: 1px dashed #b8b0a0;
+  border-left: 3px solid var(--color-accent);
+  background: #f5f2ea;
+}
+
+[data-theme="receipt"] .version {
+  letter-spacing: 0.14em;
+  color: var(--color-text-muted);
+}
+
+/* ============================ 像素风 ============================ */
+
+[data-theme="pixel"] {
+  /* 直角：三个圆角变量全部归零，卡片的 12px 圆角也随之消失 */
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-xl: 0px;
+
+  /* 米黄纸 + 深墨线，配一点点旧屏幕的绿 */
+  --color-page: #d9cfae;
+  --color-surface: #fdf6e3;
+  --color-surface-subtle: #f3e9cf;
+  --color-border: #3f3a2f;
+  --color-border-strong: #3f3a2f;
+  --color-border-hover: #1f1b14;
+  --color-text: #221f17;
+  --color-text-muted: #6f6550;
+  --color-text-body: #3b3628;
+  --color-accent: #b45309;
+  --color-primary: #2f7d4f;
+  --color-primary-hover: #33885a;
+  --color-primary-active: #1f5636;
+
+  /* 硬阴影：不模糊，直接一块偏移的实色，这是像素风的关键信号 */
+  --shadow-card: 4px 4px 0 var(--color-border);
+  --shadow-menu: 4px 4px 0 var(--color-border);
+  /* 比全局 13px 多 1px：3px 边框 + 硬阴影会吃掉视觉间距，留点余量才不显闷 */
+  --gap-card: 14px;
+}
+
+/* 背景点阵：用 1px 圆点平铺，模拟老显示器的颗粒感，不新增图片资源 */
+[data-theme="pixel"] body {
+  background-color: var(--color-page);
+  background-image: radial-gradient(#b6a884 1px, transparent 1px);
+  background-size: 6px 6px;
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace;
+  letter-spacing: 0.02em;
+}
+
+[data-theme="pixel"] .card {
+  border-width: 3px;
+}
+
+/* 输入类控件：2px 墨线 + 按下不动的硬投影 */
+[data-theme="pixel"] .field-control {
+  border-width: 2px;
+  box-shadow: 2px 2px 0 var(--color-border);
+}
+
+/* 前后缀并排时同样放宽 2px：默认的 10px 会被两列的硬阴影吃满，看着贴在一起 */
+[data-theme="pixel"] .field-row {
+  gap: 12px;
+}
+
+[data-theme="pixel"] .field-control:focus {
+  border-color: var(--color-accent);
+  box-shadow: 2px 2px 0 var(--color-accent);
+}
+
+/* 下拉箭头同样换粗一档的深色描边，和 2px 边框配套 */
+[data-theme="pixel"] select.field-control {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%233f3a2f' stroke-width='3' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/*
+ * 复制按钮：像素游戏的按钮按下去会整块位移，
+ * 因此这里把“抬起/按下”做实——悬停上移 1px 并加深阴影，按下直接位移吃掉阴影。
+ */
+[data-theme="pixel"] .copy-btn {
+  border: 3px solid var(--color-border);
+  box-shadow: 3px 3px 0 var(--color-border);
+}
+
+[data-theme="pixel"] .copy-btn:hover {
+  background: var(--color-primary-hover);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--color-border);
+}
+
+[data-theme="pixel"] .copy-btn:active {
+  background: var(--color-primary-active);
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+/* 菜单、提示、预览也统一成硬边框，避免一半圆角一半直角 */
+[data-theme="pixel"] .locale-menu,
+[data-theme="pixel"] .preview {
+  border-width: 2px;
+}
+
+[data-theme="pixel"] .preview {
+  font-family: inherit;
+}
+
+[data-theme="pixel"] .version {
+  border-top: 2px dashed var(--color-border);
+  font-weight: 700;
+}
+
+/* 主题按钮自己也要像像素块：选中态用实心墨块，而不是圆角胶囊 */
+[data-theme="pixel"] .theme-chip {
+  border-width: 2px;
+  border-radius: 0;
+}
+
+/* ============================ 孟菲斯 ============================ */
+
+/*
+ * 孟菲斯：白色底 + 3px 黑描边 + 黄粉撞色 + 那块硬偏移的黄投影。
+ *
+ * 关键是“描边 + 偏移”，不是配色：去掉黑边框和错位投影，它就变成普通的粉按钮了。
+ */
+[data-theme="memphis"] {
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-xl: 18px;
+
+  --color-page: #fdfbf3;
+  --color-surface: #fffdf7;
+  --color-surface-subtle: #ffffff;
+  --color-border: #14161a;
+  --color-border-strong: #14161a;
+  --color-border-hover: #2f6bff;
+  --color-text: #14161a;
+  --color-text-muted: #5c5f68;
+  --color-text-body: #14161a;
+  --color-accent: #2f6bff;
+  --color-primary: #ff5a7a;
+  --color-primary-hover: #ff6f8b;
+  --color-primary-active: #f04a6b;
+  --color-success: #1f9d55;
+  --color-error: #e0344f;
+  --color-warning: #d9a219;
+
+  --shadow-card: 7px 7px 0 #ffd84d;
+  --shadow-menu: 6px 6px 0 #14161a;
+}
+
+[data-theme="memphis"] body {
+  background-color: var(--color-page);
+  /* 两粒彩色碎点，像拼贴纸上随手贴的圆点 */
+  background-image:
+    radial-gradient(9px 9px at 24px 28px, #ffd84d 60%, transparent 62%),
+    radial-gradient(7px 7px at 316px 62px, #ff5a7a 60%, transparent 62%);
+  color: var(--color-text);
+}
+
+[data-theme="memphis"] .card {
+  border: 3px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+[data-theme="memphis"] .app-title {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+/* 标题前一个粉色圆点 */
+[data-theme="memphis"] .app-title::before {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #ff5a7a;
+  content: "";
+  vertical-align: 1px;
+}
+
+[data-theme="memphis"] .field-label {
+  font-weight: 600;
+}
+
+[data-theme="memphis"] .field-control {
+  border: 2px solid var(--color-border);
+  background: #ffffff;
+  border-radius: 10px;
+}
+
+[data-theme="memphis"] .field-control:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgb(47 107 255 / 0.18);
+}
+
+[data-theme="memphis"] .theme-chip {
+  border: 2px solid var(--color-border);
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+[data-theme="memphis"] .theme-chip.is-active {
+  border-color: var(--color-border);
+  background: #ffd84d;
+  color: var(--color-text);
+  font-weight: 700;
+  box-shadow: 2px 2px 0 #14161a;
+}
+
+[data-theme="memphis"] .copy-btn {
+  border: 2px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-text);
+  font-weight: 800;
+  box-shadow: 4px 4px 0 #14161a;
+}
+
+[data-theme="memphis"] .copy-btn:hover {
+  background: var(--color-primary-hover);
+  transform: translate(1px, 1px);
+  box-shadow: 3px 3px 0 #14161a;
+}
+
+[data-theme="memphis"] .copy-btn:focus-visible {
+  box-shadow:
+    4px 4px 0 #14161a,
+    0 0 0 3px rgb(47 107 255 / 0.5);
+}
+
+[data-theme="memphis"] .version {
+  border-top: 2px dashed var(--color-border);
+}
+
+/* ============================ 包豪斯 ============================ */
+
+/*
+ * 包豪斯：米色纸面、原色三块（红黄蓝）、直角、黑色硬投影。
+ *
+ * 结构信号是“顶边一条纯色粗带 + 全部直角 + 偏移实色阴影”，
+ * 颜色只负责提高识别度，真正让它像海报的是那条红带。
+ */
+[data-theme="bauhaus"] {
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-xl: 0px;
+
+  --color-page: #e9e2d2;
+  --color-surface: #f7f2e6;
+  --color-surface-subtle: #fffdf6;
+  --color-border: #151515;
+  --color-border-strong: #151515;
+  --color-border-hover: #1f4fa3;
+  --color-text: #151515;
+  --color-text-muted: #6a6353;
+  --color-text-body: #151515;
+  --color-accent: #1f4fa3;
+  --color-primary: #d4372b;
+  --color-primary-hover: #c02f24;
+  --color-primary-active: #a8271e;
+  --color-success: #1f6b3a;
+  --color-error: #d4372b;
+  --color-warning: #b8860b;
+
+  --shadow-card: 0 2px 0 #151515;
+  --shadow-menu: 4px 4px 0 #151515;
+}
+
+[data-theme="bauhaus"] body {
+  background-color: var(--color-page);
+  color: var(--color-text);
+}
+
+[data-theme="bauhaus"] .card {
+  border: none;
+  border-top: 10px solid #d4372b;
+  background: var(--color-surface);
+}
+
+[data-theme="bauhaus"] .app-title {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+/* 标题前一个蓝色小方块 */
+[data-theme="bauhaus"] .app-title::before {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  background: #1f4fa3;
+  content: "";
+  vertical-align: 0;
+}
+
+[data-theme="bauhaus"] .field-label {
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+[data-theme="bauhaus"] .field-control {
+  border: 2px solid var(--color-border);
+  background: var(--color-surface-subtle);
+}
+
+[data-theme="bauhaus"] .field-control:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+[data-theme="bauhaus"] .theme-chip {
+  border: 2px solid var(--color-border);
+  background: transparent;
+  letter-spacing: 0.04em;
+}
+
+[data-theme="bauhaus"] .theme-chip.is-active {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+[data-theme="bauhaus"] .copy-btn {
+  border: 2px solid var(--color-border);
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  box-shadow: 4px 4px 0 #151515;
+}
+
+[data-theme="bauhaus"] .copy-btn:hover {
+  background: var(--color-primary-hover);
+  transform: translate(1px, 1px);
+  box-shadow: 3px 3px 0 #151515;
+}
+
+[data-theme="bauhaus"] .copy-btn:focus-visible {
+  box-shadow:
+    4px 4px 0 #151515,
+    0 0 0 3px rgb(31 79 163 / 0.5);
+}
+
+[data-theme="bauhaus"] .version {
+  border-top: 2px solid var(--color-border);
+}
+
+/* ============================ 手册 ============================ */
+
+/*
+ * 手册风：白纸 + 蓝黄双色，像一页家具装配说明。
+ *
+ * 只用两种颜色：蓝负责结构（顶边条、主按钮、标题），黄只出现在高亮处，
+ * 数量一比三才像说明书，黄色一旦铺开就变成促销单了。
+ */
+[data-theme="manual"] {
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-xl: 4px;
+
+  --color-page: #eef1f4;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f5f7f9;
+  --color-border: #e4e8eb;
+  --color-border-strong: #c9d2d8;
+  --color-border-hover: #0058a3;
+  --color-text: #111111;
+  --color-text-muted: #767676;
+  --color-text-body: #3c3c3c;
+  --color-accent: #0058a3;
+  --color-primary: #0058a3;
+  --color-primary-hover: #00447f;
+  --color-primary-active: #00396b;
+  --color-success: #0a7a3f;
+  --color-error: #d62839;
+  --color-warning: #b07a00;
+
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.08);
+  --shadow-menu: 0 8px 20px -10px rgb(0 0 0 / 0.25);
+}
+
+[data-theme="manual"] body {
+  background-color: var(--color-page);
+  color: var(--color-text);
+}
+
+[data-theme="manual"] .card {
+  border: none;
+  border-top: 6px solid #0058a3;
+  background: var(--color-surface);
+}
+
+[data-theme="manual"] .app-title {
+  color: #0058a3;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* 标题前一枚黄底蓝圈的步骤圆点 */
+[data-theme="manual"] .app-title::before {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 7px;
+  border: 2px solid #0058a3;
+  border-radius: 50%;
+  background: #ffdb00;
+  content: "";
+  vertical-align: -2px;
+}
+
+[data-theme="manual"] .field-label {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+[data-theme="manual"] .field-control {
+  border: 1px solid var(--color-border-strong);
+  background: #ffffff;
+}
+
+[data-theme="manual"] .field-control:focus {
+  border-color: #0058a3;
+  box-shadow: 0 0 0 3px rgb(255 219 0 / 0.9);
+}
+
+[data-theme="manual"] .theme-chip {
+  border: 1px solid #d7dee4;
+  background: var(--color-surface-subtle);
+  color: #3c3c3c;
+}
+
+[data-theme="manual"] .theme-chip.is-active {
+  border-color: #ffdb00;
+  background: #ffdb00;
+  color: #00264d;
+  font-weight: 700;
+}
+
+[data-theme="manual"] .copy-btn {
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+[data-theme="manual"] .copy-btn:focus-visible {
+  box-shadow: 0 0 0 3px rgb(255 219 0 / 0.95);
+}
+
+[data-theme="manual"] .version {
+  border-top: 1px solid var(--color-border);
+}
+/* ============================ 主题按钮 ============================ */
+
+/*
+ * 六枚按钮排成三列两行。
+ *
+ * 用按钮而不是单选框：切换是“命令”而不是“表单取值”，
+ * 选中态靠 `aria-pressed` 表达，读屏软件读到的是“按下/未按下”，语义正好。
+ *
+ * 344px 宽下三列每枚约 100px，日文「バウハウス」也放得下；
+ * 排成两行而不是一行六枚，是因为一行六枚每枚只剩 52px，长名字必然折行。
+ */
+.theme-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.theme-chip {
+  flex: 1;
+  padding: 5px 3px;
+  white-space: nowrap;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: 11px;
+  color: var(--color-text-body);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.theme-chip:hover {
+  border-color: var(--color-border-hover);
+}
+
+.theme-chip:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+/* 选中态：主题色填充 + 白字，三枚按钮宽度一致，切换时不会抖动 */
+.theme-chip.is-active {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+  font-weight: 600;
+}

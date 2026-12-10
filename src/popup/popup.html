@@ -101,6 +101,68 @@
         </div>
       </div>
 
+      <!-- 主题：六款外观，点一下立即应用并保存 -->
+      <div class="field">
+        <!-- 没有对应的表单控件，用 span 而不是 label，避免点击标签时焦点乱跳 -->
+        <span class="field-label" data-i18n="themeLabel">主题</span>
+
+        <div
+          id="themePicker"
+          class="theme-picker"
+          role="group"
+          data-i18n-aria-label="themeLabel"
+        >
+          <button
+            type="button"
+            class="theme-chip"
+            data-theme-value="default"
+            data-i18n="themeDefault"
+          >
+            默认
+          </button>
+          <button
+            type="button"
+            class="theme-chip"
+            data-theme-value="pixel"
+            data-i18n="themePixel"
+          >
+            像素
+          </button>
+          <button
+            type="button"
+            class="theme-chip"
+            data-theme-value="receipt"
+            data-i18n="themeReceipt"
+          >
+            小票
+          </button>
+          <button
+            type="button"
+            class="theme-chip"
+            data-theme-value="memphis"
+            data-i18n="themeMemphis"
+          >
+            孟菲斯
+          </button>
+          <button
+            type="button"
+            class="theme-chip"
+            data-theme-value="bauhaus"
+            data-i18n="themeBauhaus"
+          >
+            包豪斯
+          </button>
+          <button
+            type="button"
+            class="theme-chip"
+            data-theme-value="manual"
+            data-i18n="themeManual"
+          >
+            手册
+          </button>
+        </div>
+      </div>
+
       <!-- 复制按钮、状态提示与预览：三者放在同一组，用统一的 8px 间距，避免提示上下边距一大一小 -->
       <div class="copy-group">
         <button

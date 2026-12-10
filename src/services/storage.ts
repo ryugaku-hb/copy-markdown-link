@@ -10,6 +10,7 @@ import { detectLocale, isLocale } from "@/domain/i18n";
 import { DEFAULT_LINK_FORMAT, isLinkFormat } from "@/domain/linkFormat";
 import type { Settings } from "@/domain/settings";
 import { DEFAULT_SETTINGS } from "@/domain/settings";
+import { DEFAULT_THEME, isTheme } from "@/domain/theme";
 
 /**
  * 读取浏览器界面语言，用于首次安装时猜一个默认界面语言。
@@ -72,6 +73,7 @@ export const storage = {
         locale: isLocale(stored.locale)
           ? stored.locale
           : detectLocale(getPreferredLanguage()),
+        theme: isTheme(stored.theme) ? stored.theme : DEFAULT_THEME,
       };
     } catch (error: unknown) {
       console.error("读取设置失败，使用默认设置:", error);

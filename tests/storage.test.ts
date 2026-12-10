@@ -103,6 +103,7 @@ describe("storage.getSettings", () => {
       suffix: " 🔗",
       linkFormat: "plain",
       locale: "ko",
+      theme: "receipt",
     };
     stubStorage({ stored, uiLanguage: "en-US" });
 
@@ -116,6 +117,7 @@ describe("storage.getSettings", () => {
         suffix: null,
         linkFormat: "url",
         locale: "fr",
+        theme: "neon",
       },
       uiLanguage: "zh-CN",
     });
@@ -147,6 +149,7 @@ describe("storage.saveSettings", () => {
       suffix: "S",
       linkFormat: "html",
       locale: "ja",
+      theme: "pixel",
     };
 
     await storage.saveSettings(settings);

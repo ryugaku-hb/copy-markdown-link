@@ -9,6 +9,8 @@ import type { Locale } from "./i18n";
 import { DEFAULT_LOCALE } from "./i18n";
 import type { LinkFormatType } from "./linkFormat";
 import { DEFAULT_LINK_FORMAT } from "./linkFormat";
+import type { ThemeId } from "./theme";
+import { DEFAULT_THEME } from "./theme";
 
 /**
  * 用户设置项结构，对应存储中的一份完整设置。
@@ -22,6 +24,8 @@ export interface Settings {
   linkFormat: LinkFormatType;
   /** 界面语言，决定弹窗中所有文案的语言。 */
   locale: Locale;
+  /** 界面主题，决定弹窗的配色与质感。 */
+  theme: ThemeId;
 }
 
 /** 默认设置，同时用作 `chrome.storage.local.get` 的默认值。 */
@@ -30,4 +34,5 @@ export const DEFAULT_SETTINGS: Settings = {
   suffix: "",
   linkFormat: DEFAULT_LINK_FORMAT,
   locale: DEFAULT_LOCALE,
+  theme: DEFAULT_THEME,
 };

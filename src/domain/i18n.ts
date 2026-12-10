@@ -93,6 +93,20 @@ export interface Messages {
   suffixLabel: string;
   /** 后缀输入框占位符。 */
   suffixPlaceholder: string;
+  /** “主题”标签。 */
+  themeLabel: string;
+  /** 主题名：默认浅色。 */
+  themeDefault: string;
+  /** 主题名：像素风。 */
+  themePixel: string;
+  /** 主题名：小票风。 */
+  themeReceipt: string;
+  /** 主题名：孟菲斯。 */
+  themeMemphis: string;
+  /** 主题名：包豪斯。 */
+  themeBauhaus: string;
+  /** 主题名：手册风。 */
+  themeManual: string;
   /** 复制按钮文案。 */
   copyButton: string;
   /** 复制成功的状态提示。 */
@@ -128,6 +142,13 @@ const MESSAGES: Record<Locale, Messages> = {
     prefixPlaceholder: "例如：★ ",
     suffixLabel: "后缀（可选）",
     suffixPlaceholder: "例如： 🔗",
+    themeLabel: "主题",
+    themeDefault: "默认",
+    themePixel: "像素",
+    themeReceipt: "小票",
+    themeMemphis: "孟菲斯",
+    themeBauhaus: "包豪斯",
+    themeManual: "手册",
     copyButton: "复制链接",
     statusCopied: "已复制到剪贴板 ✓",
     statusCopyFailed: "复制失败，请重试！",
@@ -148,6 +169,13 @@ const MESSAGES: Record<Locale, Messages> = {
     prefixPlaceholder: "例如：★ ",
     suffixLabel: "後綴（選填）",
     suffixPlaceholder: "例如： 🔗",
+    themeLabel: "主題",
+    themeDefault: "預設",
+    themePixel: "像素",
+    themeReceipt: "小票",
+    themeMemphis: "孟菲斯",
+    themeBauhaus: "包浩斯",
+    themeManual: "手冊",
     copyButton: "複製連結",
     statusCopied: "已複製到剪貼簿 ✓",
     statusCopyFailed: "複製失敗，請再試一次！",
@@ -168,6 +196,13 @@ const MESSAGES: Record<Locale, Messages> = {
     prefixPlaceholder: "e.g. ★ ",
     suffixLabel: "Suffix (optional)",
     suffixPlaceholder: "e.g.  🔗",
+    themeLabel: "Theme",
+    themeDefault: "Light",
+    themePixel: "Pixel",
+    themeReceipt: "Receipt",
+    themeMemphis: "Memphis",
+    themeBauhaus: "Bauhaus",
+    themeManual: "Manual",
     copyButton: "Copy link",
     statusCopied: "Copied to clipboard ✓",
     statusCopyFailed: "Copy failed, please try again!",
@@ -190,6 +225,13 @@ const MESSAGES: Record<Locale, Messages> = {
     prefixPlaceholder: "例：★ ",
     suffixLabel: "サフィックス（任意）",
     suffixPlaceholder: "例： 🔗",
+    themeLabel: "テーマ",
+    themeDefault: "ライト",
+    themePixel: "ピクセル",
+    themeReceipt: "レシート",
+    themeMemphis: "メンフィス",
+    themeBauhaus: "バウハウス",
+    themeManual: "マニュアル",
     copyButton: "リンクをコピー",
     statusCopied: "クリップボードにコピーしました ✓",
     statusCopyFailed: "コピーに失敗しました。もう一度お試しください。",
@@ -212,6 +254,13 @@ const MESSAGES: Record<Locale, Messages> = {
     prefixPlaceholder: "예: ★ ",
     suffixLabel: "접미사(선택)",
     suffixPlaceholder: "예:  🔗",
+    themeLabel: "테마",
+    themeDefault: "라이트",
+    themePixel: "픽셀",
+    themeReceipt: "영수증",
+    themeMemphis: "멤피스",
+    themeBauhaus: "바우하우스",
+    themeManual: "매뉴얼",
     copyButton: "링크 복사",
     statusCopied: "클립보드에 복사되었습니다 ✓",
     statusCopyFailed: "복사에 실패했습니다. 다시 시도해 주세요!",

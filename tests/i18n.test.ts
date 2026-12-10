@@ -96,8 +96,8 @@ describe("detectLocale()", () => {
 });
 
 describe("文案表完整性", () => {
-  it("共有 17 条文案键", () => {
-    expect(MESSAGE_KEYS).toHaveLength(17);
+  it("共有 24 条文案键", () => {
+    expect(MESSAGE_KEYS).toHaveLength(24);
   });
 
   it.each(Object.keys(LOCALE_NAMES))("%s 的每条文案都非空", (locale) => {
