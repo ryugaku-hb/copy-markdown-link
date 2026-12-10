@@ -23,7 +23,7 @@
 - **首次安装自动匹配语言**：从没选过语言时，按浏览器界面语言（`chrome.i18n.getUILanguage()`）猜一个；扩展自身的名称与描述也用 Chrome 原生 `_locales` 本地化，`chrome://extensions` 列表和商店页跟着浏览器语言走。手动选过语言后完全以存储为准
 - **六款主题**：默认（浅色）、像素风、小票风、孟菲斯、包豪斯、手册风。弹窗里「主题」按三列排成两行，点一下立即换肤并保存；像素风是米黄纸底 + 点阵 + 直角墨线，小票风是纸白卡片 + 齿孔，孟菲斯是黑描边 + 黄粉撞色，包豪斯是原色块 + 直角硬投影，手册风是白纸蓝黄双色，全部由 CSS 画出，不加载外部字体或图片
 - **设置本地保存**：格式、前缀、后缀、界面语言与主题存在 `chrome.storage.local`，改动即写入，不上传任何数据
-- **版本号可见**：弹窗底部居中显示 `v1.1.6` 这样的当前版本（上方一条细分隔线），取自 `package.json`，构建时由 Vite `define` 编译成字面量（`src/public/manifest.json` 里的 `version` 固定写占位 `0.0.0`，发布版本只由构建注入，有测试拦截回填）；点过一次「复制链接」后，版本号先淡出（90ms）、再把占位高度收拢（160ms，延迟 60ms 起步），把空间让给状态与预览
+- **版本号可见**：弹窗底部居中显示 `v1.1.8` 这样的当前版本（上方一条细分隔线），取自 `package.json`，构建时由 Vite `define` 编译成字面量（`src/public/manifest.json` 里的 `version` 固定写占位 `0.0.0`，发布版本只由构建注入，有测试拦截回填）；点过一次「复制链接」后，版本号先淡出（90ms）、再把占位高度收拢（160ms，延迟 60ms 起步），把空间让给状态与预览
 - **键盘操作**：弹窗打开即把焦点放在「复制链接」上，按回车就能复制——焦点在别处（点过空白、刚关掉菜单）也照样生效；按 Esc 关掉弹窗，语言菜单展开时 Esc 只收菜单，再按一次才关窗。下拉框上的回车仍用于展开选项，输入法选词时的回车不会触发复制
 - **界面动效**：弹窗打开时各区块错峰入场；复制成功时按钮扫过一道光、卡片亮起绿色光环，并撒出两波共 28 颗粒子；复制失败时整张卡片左右轻微抖动；语言菜单弹性展开并逐项浮现，切换语言时文案淡入淡出。基于 `gsap` + `canvas-confetti`，系统开启「减少动态效果」（`prefers-reduced-motion: reduce`）时自动跳过全部动画；代价是打包体积增加约 36 kB（gzip）
 - **权限最小化**：只用 `activeTab` 临时读取当前标签页的标题和 URL，不申请任何全站读取权限；另需 `clipboardWrite`（写剪贴板）和 `storage`（存设置）
@@ -96,10 +96,10 @@ npm run format:check
 发布由 `.github/workflows/release.yml` 自动完成，只需推一个 `v*` 标签：
 
 ```bash
-npm version 1.1.7 --no-git-tag-version   # 改版本号
-git commit -am "chore: 版本号升至 1.1.7"
-git tag -a v1.1.7 -m "v1.1.7"            # 附注标签，与历史标签保持一致
-git push && git push origin v1.1.7       # 推标签即触发发布
+npm version 1.1.8 --no-git-tag-version   # 改版本号
+git commit -am "chore: 版本号升至 1.1.8"
+git tag -a v1.1.8 -m "v1.1.8"            # 附注标签，与历史标签保持一致
+git push && git push origin v1.1.8       # 推标签即触发发布
 ```
 
 工作流会校验「tag 名」与 `package.json` 的 version 是否一致（不一致直接失败），再跑类型检查、代码检查与测试，最后构建、打包并把 zip 附到 Release。说明由 `scripts/release-notes.mjs` 按提交前缀归类生成：`feat:` → 新功能、`fix:` → 修复、`docs:` → 文档，依次类推，末尾附上一版本到本版本的完整对比链接。发布记录见仓库的 **Releases** 页面。
@@ -119,6 +119,7 @@ git push && git push origin v1.1.7       # 推标签即触发发布
 | `settings.test.ts`    | 默认设置结构与取值                                                                                                                 |
 | `theme.test.ts`       | 六款主题顺序、默认值、`isTheme` 对非法值与原型键的拒绝                                                                             |
 | `manifest.test.ts`    | MV3、`__MSG__` 与 `_locales` 键对齐、`default_locale`、权限白名单、图标与入口、版本占位与构建注入、`elements.ts` 依赖的全部 DOM id |
+| `alias.test.ts`       | `alias.ts` 与两份 tsconfig 的 `paths` 一致，改别名忘了同步就变红                                                                   |
 
 `manifest.test.ts` 直接读 `src/public/`，改 manifest 时最容易犯的三类错误——漏翻某个语言的键、多申请一个权限、图标或弹窗路径写错——都会在 CI 里直接变红，而不是等加载扩展时才发现。它还会从 `elements.ts` 里抽出全部 `getEl("...")` 的 id 逐个核对 `popup.html`：`elements` 在模块加载阶段就查询 DOM，id 写错会让弹窗直接白屏，这类错误现在也在 CI 阶段拦下。
 
@@ -177,6 +178,7 @@ copy-markdown-link/
 │   ├── clipboard.test.ts        # 剪贴板成功/失败分支
 │   ├── settings.test.ts         # 默认设置
 │   ├── theme.test.ts            # 主题清单、默认值与类型守卫
+│   ├── alias.test.ts            # 别名与 tsconfig paths 的一致性
 │   └── manifest.test.ts         # manifest 结构、_locales 对齐与权限白名单
 ├── dist/                        # 构建产物（已 gitignore）
 ├── release/                     # 发布 zip（已 gitignore）
