@@ -76,6 +76,10 @@ export class PopupApp {
       // 初始化全部完成后再放动画：文案、菜单、表单都已就位，
       // 入场时不会出现“先显示中文又切成英文”的二次跳动。
       playIntro();
+
+      // 焦点默认落在复制按钮上：弹窗唯一的主动作就是它，键盘用户开窗即可按 Enter。
+      // preventScroll 避免浏览器为了“把按钮滚进视野”挪动刚入场的内容。
+      elements.copyBtn.focus({ preventScroll: true });
     } catch (error: unknown) {
       // 初始化早期就失败时 settingsForm 还没写入设置，getLocale() 会退回默认语言，
       // 因此这里总能拿到一个可用的 locale。
@@ -88,7 +92,7 @@ export class PopupApp {
   /**
    * 绑定页面上的全部交互事件。
    *
-   * 包括复制按钮、语言按钮与菜单，以及点击外部、按 Esc 关闭菜单。
+   * 包括复制按钮、语言按钮与菜单，以及点击外部收菜单、Esc 逐层退出、回车复制。
    *
    * @returns 无返回值。
    */
@@ -137,11 +141,25 @@ export class PopupApp {
       this.toggleLocaleMenu(false);
     });
 
-    // Esc 关闭菜单，符合弹出层的通用习惯。
+    // 键盘操作：Esc 逐层退出，Enter 在输入框里也能直接复制。
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && this.menuOpen) {
-        this.toggleLocaleMenu(false);
-        elements.localeBtn.focus();
+      if (event.key === "Escape") {
+        // 菜单开着时先收菜单（并落回语言按钮，保持焦点不丢）；
+        // 菜单已经收起，就把整个弹窗关掉——符合浮层逐层退出的通用习惯。
+        if (this.menuOpen) {
+          this.toggleLocaleMenu(false);
+          elements.localeBtn.focus();
+          return;
+        }
+        window.close();
+        return;
+      }
+
+      // 焦点在复制按钮上时，Enter 由浏览器原生转成 click，不用管；
+      // 这里补的是「刚改完前缀就按回车」的场景：先由浏览器提交 change 完成保存，
+      // 再走一次复制流程，省得手回鼠标。
+      if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
+        void this.handleCopy();
       }
     });
   }
