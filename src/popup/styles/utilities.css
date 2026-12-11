@@ -17,6 +17,24 @@
 }
 
 /*
+ * 原生焦点环一律不画，焦点指示只由 `[data-kbd]` 下的 box-shadow 提供。
+ *
+ * 起因是开窗那一下：焦点由脚本放到「复制链接」上，Chrome 会把这次聚焦判成
+ * 键盘焦点，`:focus-visible` 因此成立。各按钮的 `outline: none` 原本写在
+ * `[data-kbd]` 规则里，条件不成立时连“清除”一起失效，浏览器就自己描一圈蓝框——
+ * 每次打开弹窗，按钮边上都会闪一下光。
+ *
+ * 所以清除必须无条件，而“环什么时候出现”仍旧交给 `data-kbd`（见 ui/focusRing.ts）：
+ * 鼠标操作时没有环，按 Tab 导航时才有。
+ */
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: none;
+}
+
+/*
  * 尊重系统的「减少动态效果」设置：关掉过渡、关键帧动画与光扫，
  * 版本号仍然收起，只是变成瞬间完成；GSAP 与粒子在 ui/motion.ts 里单独跳过。
  */
