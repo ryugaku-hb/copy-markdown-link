@@ -47,6 +47,12 @@ export function applyLocale(locale: Locale): void {
       if (isMessageKey(key)) el.setAttribute("aria-label", t(locale, key));
     });
 
+  // 悬浮提示：鼠标悬停一两秒后才出现，用来交代“这里还能做什么”。
+  document.querySelectorAll<HTMLElement>("[data-i18n-title]").forEach((el) => {
+    const key = el.dataset.i18nTitle;
+    if (isMessageKey(key)) el.title = t(locale, key);
+  });
+
   // 语言按钮上的短码（中 / 繁 / EN / 日 / 한）。
   // 它不是一句需要翻译的文案，而是“当前是哪种语言”的标记，因此直接查表。
   elements.localeCode.textContent = LOCALE_SHORT_NAMES[locale];

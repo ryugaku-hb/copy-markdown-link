@@ -169,6 +169,31 @@ export function playCopySuccess(anchor: HTMLElement): void {
 }
 
 /**
+ * 预览某一款主题的“复制成功”回礼，不动剪贴板、不算一次复制。
+ *
+ * @remarks
+ * 只演主题自己的那一段（粒子、走纸、几何件、黑墨、标签带），
+ * 不演按钮回弹与光扫——那两下是“这次点击生效了”的意思，
+ * 用在预览里会让人以为真的复制了一次。
+ *
+ * 声音照旧先播：想听主题音效的人，不必真的复制一次才能听到；
+ * 而“减少动态效果”只拦画面，不拦声音。
+ *
+ * @param theme - 要预览的主题，通常是刚双击的那一枚。
+ * @param anchor - 承载效果的按钮，用复制按钮才与真实结果一致。
+ * @returns 无返回值。
+ * @example
+ * playThemePreview("pixel", elements.copyBtn);
+ */
+export function playThemePreview(theme: ThemeId, anchor: HTMLElement): void {
+  playThemeSound(theme);
+
+  if (prefersReducedMotion()) return;
+
+  playThemeEffect(theme, anchor);
+}
+
+/**
  * 播放“复制失败”的抖动。
  *
  * 用 4 段短位移拼出左右衰减的抖动，比单纯变色更容易被余光捕捉到，

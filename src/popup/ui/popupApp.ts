@@ -24,6 +24,7 @@ import {
   playLocaleSwap,
   playMenuClose,
   playMenuOpen,
+  playThemePreview,
 } from "./motion";
 import { settingsForm } from "./settingsForm";
 import { playThemeSound, setSoundEnabled } from "./sound";
@@ -144,6 +145,19 @@ export class PopupApp {
         void this.handleSettingChange();
       });
     }
+
+    // 双击主题按钮：把那一款的“回礼”演一遍，不复制、不写剪贴板。
+    // 双击必然先触发两次 click，第一次已经把主题切过去、第二次因为“已是当前主题”被忽略，
+    // 因此这里只负责演，不再碰设置。
+    elements.themePicker.addEventListener("dblclick", (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const chip = target?.closest<HTMLButtonElement>("[data-theme-value]");
+      const theme = chip?.dataset.themeValue;
+
+      if (!isTheme(theme)) return;
+
+      playThemePreview(theme, elements.copyBtn);
+    });
 
     // 音效开关：点一下切换并立即保存，与主题同一策略。
     elements.soundBtn.addEventListener("click", () => {
