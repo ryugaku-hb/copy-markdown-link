@@ -255,6 +255,37 @@ const LABEL: readonly Tone[] = [
 let context: AudioContext | null = null;
 
 /**
+ * 复制失败：两记下沉的钝响，第二声更低更长。
+ *
+ * 与成功音的分工是“方向”：六款成功音一律往上走（五度上行、三连音上行、
+ * 木琴逐级升高），失败就往下坠，不需要听清旋律也能分出成败。
+ *
+ * 音色用三角波而不是正弦：笔记本扬声器下潜有限，110–120Hz 的纯正弦几乎听不到，
+ * 三角波的奇次谐波能把这个音高“托”上来，仍保留闷而不刺耳的质感。
+ * 每声 70–120ms，比任何一款成功音都短——失败提示要干脆，不该拖成一句旋律。
+ */
+const REJECT: readonly Tone[] = [
+  {
+    kind: "pitch",
+    type: "triangle",
+    frequency: 196,
+    glideTo: 165,
+    at: 0,
+    duration: 0.07,
+    gain: 0.12,
+  },
+  {
+    kind: "pitch",
+    type: "triangle",
+    frequency: 155,
+    glideTo: 118,
+    at: 0.085,
+    duration: 0.12,
+    gain: 0.1,
+  },
+];
+
+/**
  * 音效开关。
  *
  * @remarks
@@ -411,6 +442,10 @@ function hiss(audio: AudioContext, spec: NoiseTone, base: number): void {
  * @returns 无返回值；环境不支持音频时什么也不做。
  */
 function play(recipe: readonly Tone[]): void {
+  // 音效开关统一在这里把关：所有声音都得走这个函数，
+  // 就不用每个入口各写一遍，也不会有人新增音效时忘了检查。
+  if (!enabled) return;
+
   const audio = audioContext();
   if (!audio) return;
 
@@ -428,7 +463,7 @@ function play(recipe: readonly Tone[]): void {
  * 播放当前主题的“复制成功”音效。
  *
  * 调用前提：调用方已经判断过“减少动态效果”，这里不再重复判断。
- * 但**音效开关**由本函数自己把关（见 `enabled`）：关掉后什么也不做，
+ * 音效开关由 `play()` 统一把关（见 `enabled`）：关掉后什么也不做，
  * 连音频上下文都不会创建。
  *
  * @param theme - 当前主题标识。
@@ -438,9 +473,6 @@ function play(recipe: readonly Tone[]): void {
  * playThemeSound("bauhaus");
  */
 export function playThemeSound(theme: ThemeId): void {
-  // 关掉音效时直接返回：既不出声，也避免无谓地创建 AudioContext。
-  if (!enabled) return;
-
   switch (theme) {
     case "default":
       play(CONFIRM);
@@ -461,4 +493,22 @@ export function playThemeSound(theme: ThemeId): void {
       play(LABEL);
       return;
   }
+}
+
+/**
+ * 播放“复制失败”的提示音。
+ *
+ * @remarks
+ * 与成功音共用同一条出口与同一个开关：关掉音效后失败也不出声——
+ * 用户关的是“声音”，不是“好消息的声音”。
+ *
+ * 同样不受“减少动态效果”影响，由调用方在判断动画之前调用。
+ *
+ * @returns 无返回值。
+ * @example
+ * // 在 catch 分支里，展示错误状态之后调用
+ * playFailureSound();
+ */
+export function playFailureSound(): void {
+  play(REJECT);
 }

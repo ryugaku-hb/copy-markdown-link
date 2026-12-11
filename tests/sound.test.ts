@@ -135,6 +135,21 @@ async function playOf(theme: ThemeId, enabled = true): Promise<Played[]> {
   return played;
 }
 
+/**
+ * 重置模块缓存后播放一次失败音。
+ *
+ * @param enabled - 播放前把音效开关设成什么，默认开启。
+ * @returns 这次发声的记录。
+ */
+async function failureOf(enabled = true): Promise<Played[]> {
+  const played = installAudio();
+  vi.resetModules();
+  const sound = await import("@/popup/ui/sound");
+  sound.setSoundEnabled(enabled);
+  sound.playFailureSound();
+  return played;
+}
+
 describe("主题音效", () => {
   it("默认是 A5 → E6 两记正弦，干净的五度", async () => {
     expect(await playOf("default")).toEqual([
@@ -210,6 +225,34 @@ describe("主题音效", () => {
     sound.setSoundEnabled(true);
     sound.playThemeSound("default");
     expect(played).toHaveLength(2);
+  });
+
+  it("失败音是两记下沉的三角波，起点逐级降低", async () => {
+    expect(await failureOf()).toEqual([
+      { kind: "pitch", type: "triangle", frequency: 196 },
+      { kind: "pitch", type: "triangle", frequency: 155 },
+    ]);
+  });
+
+  it("失败音与包豪斯的压印音不撞车：频率、波形都不同", async () => {
+    const failure = await failureOf();
+    const bauhaus = await playOf("bauhaus");
+
+    const keys = (list: Played[]) =>
+      list.map((n) =>
+        n.kind === "pitch" ? `${n.type}:${n.frequency}` : `noise:${n.center}`,
+      );
+
+    // 包豪斯是 sine 190 / 150 / square 1568，失败音是 triangle 196 / 155。
+    // 只差几个赫兹但波形不同，听觉上是“闷响”与“压印”的差别；
+    // 这条断言防的是将来有人把两边调成同一个音。
+    expect(keys(failure).some((key) => keys(bauhaus).includes(key))).toBe(
+      false,
+    );
+  });
+
+  it("关掉音效后失败也不出声", async () => {
+    expect(await failureOf(false)).toEqual([]);
   });
 
   it("环境里没有 AudioContext 时静默跳过，不抛错", async () => {

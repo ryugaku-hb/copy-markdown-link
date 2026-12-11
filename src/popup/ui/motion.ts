@@ -29,7 +29,7 @@
 
 import { DEFAULT_THEME, isTheme, type ThemeId } from "@/domain/theme";
 import { animate, EASE, prefersReducedMotion } from "./motionCore";
-import { playThemeSound } from "./sound";
+import { playFailureSound, playThemeSound } from "./sound";
 import { playThemeEffect } from "./themeEffects";
 
 /**
@@ -174,12 +174,19 @@ export function playCopySuccess(anchor: HTMLElement): void {
  * 用 4 段短位移拼出左右衰减的抖动，比单纯变色更容易被余光捕捉到，
  * 又不像整张卡片弹跳那样夸张——失败提示应当被注意到，但不该吓人。
  *
+ * 抖动之外还配一记下沉的钝响（见 `playFailureSound`），把“失败”从视觉通道
+ * 延伸到听觉通道：成功音全是上行的，往下坠的那一声不必听清也能分出成败。
+ *
  * @returns 无返回值。
  * @example
  * // 在 catch 分支里，展示错误状态之后调用
  * playCopyFailure();
  */
 export function playCopyFailure(): void {
+  // 失败也要出声，理由与成功相同：听觉不该被“减少动态效果”一起关掉。
+  // 而且这是唯一一条“坏消息”，眼睛还在看提示文字时，耳朵已经知道没成了。
+  playFailureSound();
+
   if (prefersReducedMotion()) return;
 
   const card = document.querySelector<HTMLElement>(".card");
