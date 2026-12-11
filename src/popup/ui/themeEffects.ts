@@ -3,7 +3,7 @@
  *
  * 为什么要有这一层：六款主题如果只是换配色，本质上是同一件衣服的六个色号。
  * 让人记住一款主题的，是它“回应你的方式”——小票会把确认一个字一个字打出来，像素会响一声，
- * 孟菲斯会飞出一把几何件，包豪斯会落三枚原色，手册会盖一个勾。
+ * 孟菲斯会飞出一把几何件，包豪斯会把版面用网格和黑墨填满，手册会贴一条标签带。
  *
  * 统一约定，避免六份实现各走各的：
  * 1. 所有反馈都是**临时节点**：挂在 `.card` 里的 `.fx-layer` 上，动画结束即删除；
@@ -271,113 +271,184 @@ function scatterShapes(anchor: HTMLElement): void {
 }
 
 /**
- * 包豪斯主题：在按钮上沿扫过一条三色套色条。
+ * 包豪斯主题：先用网格把按钮切成版式，再用一块黑墨从左侧压满整个版面。
  *
- * 这块 344px 的画布上没有真正空着的地方，前几版都因此失败：
- * 三枚色块从上方砸下来会压住“复制链接”，放到卡片左下角又被预览块占满，
- * 画到按钮下沿会被按钮 4px 的硬投影吃掉一半，套在按钮边框上则红色段
- * 直接隐形在红底里。最后把位置定在按钮**上沿外侧**——
- * 上面是主题选择区留出的空档，没有投影、没有文字，色条从左边一路“印”到右边，
- * 正是印刷校色时压在版面上沿的色标。
+ * 为什么最后停在“黑底 + 左侧黄缝 + 三颗原色色标”：前面几版都在按钮外面找空地（上沿扫色条、
+ * 右上角盖徽标），但 344×520 里按钮上下只剩 13px 和 8px，任何往外长的东西都会压到
+ * 主题按钮或状态行。这一版把动作全部关进按钮自己的矩形里——网格是版式的逻辑，
+ * 填墨是印上去的过程，落定的那一帧本身就是“已复制”的样子，不需要额外再加一句提示。
+ *
+ * 左侧那条 6px 黄缝是构成主义的分割线：黑版全铺会显得像一块色块，
+ * 留一条原色压在边上，版面立刻有“被切开”的结构感，也让三色不至于只剩色标那三颗小方块。
  *
  * @param anchor - 复制按钮。
  * @returns 无返回值。
  */
-function sweepColorBar(anchor: HTMLElement): void {
-  const card = anchor.closest<HTMLElement>(".card");
-  if (!card) return;
+function inkGrid(anchor: HTMLElement): void {
+  // 舞台直接挂进按钮：按钮本身就是 `position: relative; overflow: hidden`，
+  // `inset: 0` 正好是它的 padding box，坐标不用换算，也不会被卡片的入场缩放带偏
+  // （挂在卡片的反馈层上时，实测按钮 288px、层里量出来只有 275px，黑墨两侧漏出红边）。
+  const stage = document.createElement("div");
+  stage.className = "fx-stage";
+  anchor.append(stage);
 
-  const layer = createLayer(card);
-  const spot = spotOf(anchor, layer);
-  if (!spot) {
-    layer.remove();
-    return;
+  const width = anchor.clientWidth;
+  const height = anchor.clientHeight;
+
+  // 10 列网格：两端是按钮边缘，所以竖线只画 9 条。列数越少、格子越大，越像版面而不是表格。
+  const COLUMNS = 10;
+  for (let i = 1; i < COLUMNS; i += 1) {
+    const line = document.createElement("span");
+    line.className = "fx-grid-v";
+    line.style.left = `${((width / COLUMNS) * i).toFixed(2)}px`;
+    stage.append(line);
+    animate(line, [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], {
+      duration: 200,
+      // 13ms 的错峰：同时落下来是一块布，逐条落下才读得出“版式在被划出来”。
+      delay: i * 13,
+      easing: EASE.out,
+      fill: "both",
+    });
   }
 
-  const bar = document.createElement("span");
-  bar.className = "fx-bar";
-  bar.style.left = `${spot.left}px`;
-  bar.style.top = `${spot.top - 7}px`;
-  bar.style.width = `${spot.right - spot.left}px`;
-  layer.append(bar);
+  // 3 行网格，同理只画中间 2 条，横线稍晚一点落下。
+  const ROWS = 3;
+  for (let i = 1; i < ROWS; i += 1) {
+    const line = document.createElement("span");
+    line.className = "fx-grid-h";
+    line.style.top = `${((height / ROWS) * i).toFixed(2)}px`;
+    stage.append(line);
+    animate(line, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
+      duration: 200,
+      delay: 40 + i * 26,
+      easing: EASE.out,
+      fill: "both",
+    });
+  }
 
-  // 从左往右“印”出去：宽度不动，只把 scaleX 从 0 拉到 1。
-  animate(bar, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
-    duration: 220,
-    easing: "cubic-bezier(0.6, 0, 0.9, 1)",
-    fill: "forwards",
+  // 黑墨：clip-path 从左往右推开。缓动写在关键帧上，不能写进 options——
+  // 写在 options 里会作用于整段时间轴，把 0.16 这个停顿点一起拉歪。
+  const plate = document.createElement("span");
+  plate.className = "fx-ink";
+  stage.append(plate);
+  animate(
+    plate,
+    [
+      {
+        clipPath: "inset(0 100% 0 0)",
+        easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+      },
+      { clipPath: "inset(0 100% 0 0)", offset: 0.16 },
+      { clipPath: "inset(0 0 0 0)" },
+    ],
+    { duration: 340, delay: 250, fill: "both" },
+  );
+
+  // 黄缝：黑墨铺满后从顶端向下顶起一条原色，像版面被切开后露出的底色。
+  const seam = document.createElement("span");
+  seam.className = "fx-ink-seam";
+  stage.append(seam);
+  animate(seam, [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], {
+    duration: 180,
+    delay: 560,
+    easing: EASE.out,
+    fill: "both",
   });
 
-  window.setTimeout(() => {
-    animate(bar, [{ opacity: 1 }, { opacity: 0 }], {
-      duration: 180,
-      easing: "ease-out",
-    });
-  }, 620);
+  // 白字：字形直接抄按钮自己的计算样式，字号字距都和原来一致，换掉文字不会跳版。
+  const label = document.createElement("span");
+  label.className = "fx-ink-label";
+  label.textContent = (anchor.textContent ?? "").trim();
+  const btnStyle = getComputedStyle(anchor);
+  label.style.font = `${btnStyle.fontWeight} ${btnStyle.fontSize}/1 ${btnStyle.fontFamily}`;
+  label.style.letterSpacing = btnStyle.letterSpacing;
+  stage.append(label);
+  animate(label, [{ opacity: 0 }, { opacity: 1 }], {
+    duration: 160,
+    delay: 600,
+    easing: EASE.out,
+    fill: "both",
+  });
 
-  dispose(layer, 880);
+  // 右端三颗原色色标：印刷版面上标“这是几色版”的位置，也是这一版收尾的落款。
+  const swatches = document.createElement("span");
+  swatches.className = "fx-swatches";
+  ["#d4372b", "#f0b429", "#1f4fa3"].forEach((color) => {
+    const dot = document.createElement("i");
+    dot.className = "fx-swatch";
+    dot.style.background = color;
+    swatches.append(dot);
+  });
+  stage.append(swatches);
+  animate(swatches, [{ opacity: 0 }, { opacity: 1 }], {
+    duration: 120,
+    delay: 640,
+    easing: EASE.out,
+    fill: "both",
+  });
+
+  // 留驻：黑版压满后停约 0.8s，让人看清“这就是复制完的样子”，再整层向右抽走——
+  // 不淡出：半透明的黑压在红底上会发浑，滑出更像一张印完的纸被拿走。
+  animate(
+    stage,
+    [{ transform: "translateX(0)" }, { transform: "translateX(102%)" }],
+    {
+      duration: 220,
+      delay: 1420,
+      easing: EASE.in,
+      fill: "forwards",
+    },
+  );
+
+  dispose(stage, 1660);
 }
 
 /**
- * 手册主题：在按钮右上角盖一个蓝框对勾。
+ * 手册主题：一条深蓝标签带从左边贴着按钮滑进来，停一拍，再从右边滑走。
  *
- * 这是说明书里“第 1 步已完成”的写法——一个方框、一道勾、不解释。
- * 勾用 `stroke-dashoffset` 从 100% 划到 0，是画出来而不是弹出来的，更像手写标注。
+ * 这是标签机出标的动作：带子本身有一条斜切的右端（`clip-path`），
+ * 两端被按钮矩形裁掉，所以看起来是“从版面上贴过去”而不是“飞进来一块色块”。
+ * 文字用等宽大写，配 0.26em 字距，读起来像打印机压上去的字模。
  *
  * @param anchor - 复制按钮。
  * @returns 无返回值。
  */
-function stampCheck(anchor: HTMLElement): void {
-  const card = anchor.closest<HTMLElement>(".card");
-  if (!card) return;
+function tapeLabel(anchor: HTMLElement): void {
+  // 与包豪斯同理：挂在按钮里而不是卡片上，斜切的两端才会被按钮圆角干净地裁掉。
+  const stage = document.createElement("div");
+  stage.className = "fx-stage";
+  anchor.append(stage);
 
-  const layer = createLayer(card);
-  const spot = spotOf(anchor, layer);
-  if (!spot) {
-    layer.remove();
-    return;
-  }
+  const tape = document.createElement("div");
+  tape.className = "fx-tape";
+  tape.innerHTML =
+    '<span class="fx-tape-text">COPIED</span><span class="fx-tape-mark">✓</span>';
+  stage.append(tape);
 
-  const badge = document.createElement("div");
-  badge.className = "fx-check";
-  badge.style.left = `${spot.right - 4}px`;
-  badge.style.top = `${spot.top - 2}px`;
-  badge.innerHTML = `<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path class="fx-check-path" d="M4 10.5 8 14.5 16 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" /></svg>`;
-  layer.append(badge);
-
+  // 入场带一点收势、出场加速离开：一条带子如果匀速进来，会像贴图平推过去。
   animate(
-    badge,
+    tape,
     [
       {
-        transform: "translate(-50%, -50%) scale(0.72) rotate(-7deg)",
-        opacity: 0,
+        transform: "translateX(-104%)",
+        easing: "cubic-bezier(0.2, 0.8, 0.3, 1)",
       },
-      { transform: "translate(-50%, -50%) scale(1) rotate(-7deg)", opacity: 1 },
+      {
+        transform: "translateX(0%)",
+        offset: 0.34,
+        easing: "cubic-bezier(0.55, 0, 0.85, 0.4)",
+      },
+      {
+        transform: "translateX(0%)",
+        offset: 0.72,
+        easing: "cubic-bezier(0.55, 0, 0.85, 0.4)",
+      },
+      { transform: "translateX(104%)" },
     ],
-    { duration: 190, easing: EASE.out, fill: "forwards" },
+    { duration: 880, fill: "both" },
   );
 
-  const path = badge.querySelector<SVGPathElement>(".fx-check-path");
-  if (path) {
-    const length = path.getTotalLength();
-    animate(
-      path,
-      [
-        { strokeDasharray: `${length}`, strokeDashoffset: `${length}` },
-        { strokeDasharray: `${length}`, strokeDashoffset: "0" },
-      ],
-      { duration: 260, delay: 60, easing: "ease-out", fill: "forwards" },
-    );
-  }
-
-  animate(layer, [{ opacity: 1 }, { opacity: 0 }], {
-    duration: 200,
-    delay: 720,
-    easing: "ease-out",
-    fill: "forwards",
-  });
-
-  dispose(layer, 960);
+  dispose(stage, 960);
 }
 
 /**
@@ -412,11 +483,11 @@ export function playThemeEffect(theme: ThemeId, anchor: HTMLElement): void {
       return;
 
     case "bauhaus":
-      sweepColorBar(anchor);
+      inkGrid(anchor);
       return;
 
     case "manual":
-      stampCheck(anchor);
+      tapeLabel(anchor);
       return;
 
     case "default":

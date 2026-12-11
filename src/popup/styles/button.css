@@ -93,6 +93,12 @@
   animation: copy-btn-sweep 560ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* 包豪斯与手册自带反馈层（黑版 / 标签带），白扫光会把它们洗掉一层，故关掉 */
+html[data-theme="bauhaus"] .copy-btn::after,
+html[data-theme="manual"] .copy-btn::after {
+  content: none;
+}
+
 @keyframes copy-btn-sweep {
   from {
     transform: translateX(-70%);

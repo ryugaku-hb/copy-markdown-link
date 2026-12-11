@@ -2,7 +2,8 @@
  * 主题专属的“复制成功”反馈。
  *
  * 六款主题共用一个触发点（复制按钮），但回应各不相同：默认撒绿粒子、像素响一声
- * 再炸方块、小票逐字打出来、孟菲斯飞几何件、包豪斯扫一道套色条、手册盖一个勾。
+ * 再炸方块、小票逐字打出来、孟菲斯飞几何件、包豪斯用网格和黑墨填满版面、
+ * 手册贴一条标签带。
  *
  * 三条约定：
  * 1. 元素全由 JS 临时创建、动画结束即删除，结构里不留节点（这里只提供长相）；
@@ -43,19 +44,83 @@
 /* ============================ 包豪斯 ============================ */
 
 /*
- * 套色条：红、黄、蓝三段等分，宽高由 JS 按按钮尺寸给出。
- * `transform-origin: left center` 让“印”的动作从左往右长，而不是从中间撑开。
+ * 舞台：按按钮矩形钉死、`overflow: hidden`。
+ * 网格、黑墨、色标都要“在按钮里”，靠这一层裁切而不是靠算准尺寸——
+ * 网格线落在 0.5px 上、投影又占 4px，算得再准也会有半像素溢出去。
  */
-.fx-bar {
+.fx-stage {
   position: absolute;
-  height: 4px;
-  background: linear-gradient(
-    90deg,
-    #d4372b 0 33.4%,
-    #f0b429 33.4% 66.7%,
-    #1f4fa3 66.7% 100%
-  );
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 竖网格线：1px，从顶端向下“落”出来 */
+.fx-grid-v {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 100%;
+  background: rgb(20 20 20 / 0.8);
+  transform-origin: top center;
+}
+
+/* 横网格线：1px，从左端向右“拉”出来 */
+.fx-grid-h {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: rgb(20 20 20 / 0.8);
   transform-origin: left center;
+}
+
+/* 黑墨：包豪斯的墨不是纯黑，比按钮文字深一点，压在红底上更像油墨而不是色块 */
+.fx-ink {
+  position: absolute;
+  inset: 0;
+  background: #141414;
+  clip-path: inset(0 100% 0 0);
+}
+
+/*
+ * 左侧黄缝：6px 的原色压在黑墨边上，构成主义的分割线。
+ * `transform-origin: top center` 让它是“顶起来”的，而不是从中间撑开。
+ */
+.fx-ink-seam {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 100%;
+  background: #f0b429;
+  transform-origin: top center;
+}
+
+/* 黑底上的白字：字形由 JS 抄按钮的计算样式写入，这里只管排布 */
+.fx-ink-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+/* 三颗原色色标：右端垂直居中，离边 11px，比按钮自己的 12px 内边距略收一点 */
+.fx-swatches {
+  position: absolute;
+  top: 50%;
+  right: 11px;
+  display: flex;
+  gap: 3px;
+  transform: translateY(-50%);
+}
+
+.fx-swatch {
+  display: block;
+  width: 6px;
+  height: 6px;
 }
 
 /* ============================ 小票 ============================ */
@@ -104,18 +169,42 @@
 /* ============================ 手册 ============================ */
 
 /*
- * 方框勾：白底、细蓝框、蓝勾，像说明书里“第 1 步已完成”的标注。
- * 旋转交给 JS 的关键帧（-7deg 的手写感），这里不设 transform。
+ * 标签带：白底、1px 蓝框、深蓝字、右端斜切 10px——斜切才不会读成“一块矩形色块”。
+ * 上下各留 4px，露出按钮本来的蓝底，看得出带子是“贴”在按钮上而不是替换了按钮。
+ * 白底比深蓝更像“打印好再贴上的标签”，也不会和按钮底色糊成一片。
  */
-.fx-check {
+.fx-tape {
   position: absolute;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
+  top: 4px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  height: calc(100% - 8px);
+  padding: 0 13px;
   border: 1px solid var(--color-accent);
-  border-radius: 2px;
-  background: var(--color-surface);
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+
+/* 带上的字：等宽、大写、字距拉开，像标签机的字模压出来的 */
+.fx-tape-text {
+  font:
+    700 11px/1 ui-monospace,
+    Menlo,
+    monospace;
+  letter-spacing: 0.26em;
+  color: #00305c;
+}
+
+/* 带尾的勾：用主题蓝而不是深蓝，让“文字是内容、勾是标记”分出层次 */
+.fx-tape-mark {
+  font:
+    700 11px/1 ui-monospace,
+    Menlo,
+    monospace;
   color: var(--color-accent);
-  box-shadow: 0 4px 10px -8px rgb(0 0 0 / 0.4);
 }
