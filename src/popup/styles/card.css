@@ -16,6 +16,29 @@
   border-radius: var(--radius-xl);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
+  /*
+   * Chrome 给扩展弹窗的高度上限是 600px，`body` 上下各有 12px 内边距，所以卡片
+   * 最多 576px。设上限不是为了让内容被裁，而是给下面的预览一个「可用空间」：
+   * 长标题时预览会先被压到剩余高度，弹窗整体停在 600px 以内，按钮永远在视野里。
+   */
+  max-height: 576px;
+}
+
+/*
+ * 除预览之外的区块都不参与压缩：默认 flex 子项都能被压，空间不够时标题、下拉框
+ * 会一起变扁。这里把它们钉死，收缩的只会是预览。
+ */
+.card > .header,
+.card > .field,
+.card > .version-slot,
+.copy-group > .copy-btn,
+.copy-group > .status {
+  flex: none;
+}
+
+/* 复制组允许变矮，好让里面的预览吸收剩余空间。 */
+.copy-group {
+  min-height: 0;
 }
 
 .header {
