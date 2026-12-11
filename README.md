@@ -142,12 +142,14 @@ git push && git push origin v1.1.8       # 推标签即触发发布
 | `sound.test.ts`       | 六款主题的音高 / 波形 / 噪声中心频率、失败音与成功音不撞车、开关关闭后静默                                                         |
 | `urlReadable.test.ts` | 汉字 / 日文 / 韩文 / 重音字母 / emoji 还原、符号类编码与 base64 签名不动、截断编码与非法序列不抛错                                 |
 | `theme.test.ts`       | 六款主题顺序、默认值、`isTheme` 对非法值与原型键的拒绝                                                                             |
+| `copyText.test.ts`    | 前后缀包在最外层、可读开关只改 URL、五种格式与格式层逐一对照、`%20` 保持编码                                                       |
+| `keyboard.test.ts`    | 回车归属：下拉框 / 多行输入 / 按钮 / 语言菜单让出，单行输入框与普通容器接住                                                        |
 | `manifest.test.ts`    | MV3、`__MSG__` 与 `_locales` 键对齐、`default_locale`、权限白名单、图标与入口、版本占位与构建注入、`elements.ts` 依赖的全部 DOM id |
 | `alias.test.ts`       | `alias.ts` 与两份 tsconfig 的 `paths` 一致，改别名忘了同步就变红                                                                   |
 
 `manifest.test.ts` 直接读 `src/public/`，改 manifest 时最容易犯的三类错误——漏翻某个语言的键、多申请一个权限、图标或弹窗路径写错——都会在 CI 里直接变红，而不是等加载扩展时才发现。它还会从 `elements.ts` 里抽出全部 `getEl("...")` 的 id 逐个核对 `popup.html`：`elements` 在模块加载阶段就查询 DOM，id 写错会让弹窗直接白屏，这类错误现在也在 CI 阶段拦下。
 
-UI 层除音效配方（`sound.ts` 只依赖 `AudioContext`，可以打桩单测）之外，DOM 渲染与点击交互暂未纳入自动测试，仍靠手动加载扩展验证。
+UI 层里能脱离浏览器验证的部分已经抽到 `domain/`：`copyText.ts`（复制内容的组装）与 `keyboard.ts`（回车的归属规则）都是纯函数，测试直接跑在 node 环境。剩下的 DOM 渲染、`:focus-visible` 样式匹配与真实点击行为没法在 node 里复现（jsdom 不排版、不算样式、也不模拟浏览器的默认焦点行为），仍靠手动加载扩展验证。
 
 > **注意**：`npm run dev` 里的页面是普通网页环境，没有 `chrome.*` API，复制功能不可用，只能用来调弹窗的样式和布局。要测真实功能，请用下面的「加载未打包扩展」方式。
 

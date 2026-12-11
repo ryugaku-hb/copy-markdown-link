@@ -5,12 +5,12 @@
  * 只负责流程控制、语言菜单交互与错误提示，具体细节交给各下层模块。
  */
 
+import { composeCopyText } from "@/domain/copyText";
 import { localizeError } from "@/domain/errors";
 import type { Locale } from "@/domain/i18n";
 import { isLocale, t } from "@/domain/i18n";
-import { linkFormats } from "@/domain/linkFormat";
+import { isEnterHandledByControl } from "@/domain/keyboard";
 import { isTheme } from "@/domain/theme";
-import { toReadableUrl } from "@/domain/urlReadable";
 import { APP_VERSION } from "@/domain/version";
 import { copyText } from "@/services/clipboard";
 import { getCurrentPageInfo } from "@/services/currentPage";
@@ -280,16 +280,21 @@ export class PopupApp {
    * 下拉框按回车是展开选项、菜单里的单选框是选项切换、按钮是原生激活，
    * 这些都要留给浏览器，全局的回车复制只在「按了也没别的作用」的位置生效。
    *
+   * 规则表本身放在 `domain/keyboard.ts`（纯函数、可单测），这里只把事件目标
+   * 翻译成「标签名 + 是否在语言菜单里」两个参数。
+   *
    * @param target - 键盘事件的目标元素。
    * @returns 该让出回车时返回 `true`。
    * @example
    * this.consumesEnter(document.getElementById("format")); // => true
    */
   private consumesEnter(target: EventTarget | null): boolean {
-    if (target instanceof HTMLSelectElement) return true;
-    if (target instanceof HTMLTextAreaElement) return true;
-    if (target instanceof HTMLButtonElement) return true;
-    return target instanceof Element && elements.localeMenu.contains(target);
+    if (!(target instanceof Element)) return false;
+
+    return isEnterHandledByControl(
+      target.tagName,
+      elements.localeMenu.contains(target),
+    );
   }
 
   /**
@@ -503,14 +508,9 @@ export class PopupApp {
       await storage.saveSettings(settings);
 
       const page = await getCurrentPageInfo();
-      // 开关开着时，把链接里的编码文字还原成可读形式：`/wiki/%E4%B8%AD%E6%96%87`
-      // 变成 `/wiki/中文`。只动文字不动符号，所以签名参数不会受影响
-      // （规则与理由见 domain/urlReadable.ts）。五个格式共用这一份 URL。
-      const data = settings.readableUrl
-        ? { ...page, url: toReadableUrl(page.url) }
-        : page;
-      const baseText = linkFormats[settings.linkFormat].generate(data);
-      const finalText = `${settings.prefix}${baseText}${settings.suffix}`;
+      // 「还原可读文字 + 按格式生成 + 包上前后缀」整段计算都在 domain 里，
+      // 这里只负责取数据、写剪贴板、给反馈（见 domain/copyText.ts）。
+      const finalText = composeCopyText(settings, page);
 
       await copyText(finalText);
 
