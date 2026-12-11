@@ -9,6 +9,8 @@
  * 初始化阶段的业务错误则在 `PopupApp.init()` 内部捕获并展示。
  */
 
+import { initFocusRing } from "@/popup/ui/focusRing";
 import { PopupApp } from "@/popup/ui/popupApp";
 
+initFocusRing();
 void new PopupApp().init();
