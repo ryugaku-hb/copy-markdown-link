@@ -47,6 +47,16 @@ let currentTheme: ThemeId = DEFAULT_THEME;
 let currentSound = true;
 
 /**
+ * 当前「可读链接」开关——全应用唯一的“要不要还原链接里的文字”状态。
+ *
+ * @remarks
+ * 与音效同理，需要一个地方存值供 `readSettings()` 读取。
+ * 真正执行还原的是 `domain/urlReadable.ts` 的 `toReadableUrl()`，
+ * 这里只负责“开关是开是关”和按钮外观。
+ */
+let currentReadable = true;
+
+/**
  * 重建语言菜单项，并把当前语言标记为选中。
  *
  * 每个选项都是原生单选框（`input[type=radio]`），
@@ -151,6 +161,34 @@ export const settingsForm = {
   },
 
   /**
+   * 读取当前「可读链接」开关。
+   *
+   * @returns 是否把链接里的编码文字还原成可读形式。
+   * @example
+   * settingsForm.getReadable(); // => true
+   */
+  getReadable(): boolean {
+    return currentReadable;
+  },
+
+  /**
+   * 设置「可读链接」开关并刷新按钮外观。
+   *
+   * 只改状态与 DOM，不接触存储；真正影响复制内容的是 `PopupApp` 在复制时
+   * 读这一位值来决定要不要调用 `toReadableUrl()`。
+   *
+   * @param enabled - 是否还原链接里的文字。
+   * @returns 无返回值。
+   * @example
+   * settingsForm.setReadable(false);
+   */
+  setReadable(enabled: boolean): void {
+    currentReadable = enabled;
+    elements.readableBtn.setAttribute("aria-checked", String(enabled));
+    elements.readableBtn.classList.toggle("is-off", !enabled);
+  },
+
+  /**
    * 读取当前界面语言。
    *
    * @remarks
@@ -217,6 +255,7 @@ export const settingsForm = {
     renderLocaleMenuItems();
     this.setTheme(settings.theme);
     this.setSound(settings.sound);
+    this.setReadable(settings.readableUrl);
   },
 
   /**
@@ -245,6 +284,7 @@ export const settingsForm = {
       locale: currentLocale,
       theme: currentTheme,
       sound: currentSound,
+      readableUrl: currentReadable,
     };
   },
 };

@@ -43,6 +43,8 @@ export const elements = {
   localeMenu: getEl<HTMLDivElement>("localeMenu"),
   /** 链接格式下拉框。 */
   formatSelect: getEl<HTMLSelectElement>("format"),
+  /** 可读链接开关（链环图标，`role="switch"`）。 */
+  readableBtn: getEl<HTMLButtonElement>("readableBtn"),
   /** 前缀输入框。 */
   prefixInput: getEl<HTMLInputElement>("prefix"),
   /** 后缀输入框。 */

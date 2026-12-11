@@ -6,7 +6,7 @@ import { DEFAULT_SETTINGS } from "@/domain/settings";
 import { DEFAULT_THEME } from "@/domain/theme";
 
 describe("DEFAULT_SETTINGS", () => {
-  it("默认前缀与后缀为空、格式为 markdown、语言为简体中文、主题为默认、音效开启", () => {
+  it("默认前缀与后缀为空、格式为 markdown、语言为简体中文、主题为默认、音效与可读链接开启", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       prefix: "",
       suffix: "",
@@ -14,6 +14,7 @@ describe("DEFAULT_SETTINGS", () => {
       locale: DEFAULT_LOCALE,
       theme: DEFAULT_THEME,
       sound: true,
+      readableUrl: true,
     });
   });
 
@@ -29,5 +30,9 @@ describe("DEFAULT_SETTINGS", () => {
 
   it("音效默认开启：装了扩展就能听到主题的声音，再由用户决定关掉", () => {
     expect(DEFAULT_SETTINGS.sound).toBe(true);
+  });
+
+  it("可读链接默认开启：链接里的中文默认就是读得懂的", () => {
+    expect(DEFAULT_SETTINGS.readableUrl).toBe(true);
   });
 });

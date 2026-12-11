@@ -79,6 +79,11 @@ export const storage = {
           typeof stored.sound === "boolean"
             ? stored.sound
             : DEFAULT_SETTINGS.sound,
+        // 与 sound 同理：字符串 "true" 不算开启，必须是真的布尔。
+        readableUrl:
+          typeof stored.readableUrl === "boolean"
+            ? stored.readableUrl
+            : DEFAULT_SETTINGS.readableUrl,
       };
     } catch (error: unknown) {
       console.error("读取设置失败，使用默认设置:", error);

@@ -10,6 +10,7 @@ import type { Locale } from "@/domain/i18n";
 import { isLocale, t } from "@/domain/i18n";
 import { linkFormats } from "@/domain/linkFormat";
 import { isTheme } from "@/domain/theme";
+import { toReadableUrl } from "@/domain/urlReadable";
 import { APP_VERSION } from "@/domain/version";
 import { copyText } from "@/services/clipboard";
 import { getCurrentPageInfo } from "@/services/currentPage";
@@ -162,6 +163,12 @@ export class PopupApp {
     // 音效开关：点一下切换并立即保存，与主题同一策略。
     elements.soundBtn.addEventListener("click", () => {
       this.handleSoundToggle();
+    });
+
+    // 可读链接开关：同样点一下即生效、即保存。它不影响任何已复制的内容，
+    // 只决定下一次复制时要不要还原链接里的文字。
+    elements.readableBtn.addEventListener("click", () => {
+      this.handleReadableToggle();
     });
 
     // 主题三选一：点击即应用并保存，与语言、格式走同一条「即时生效」策略。
@@ -368,6 +375,22 @@ export class PopupApp {
   }
 
   /**
+   * 切换「可读链接」开关。
+   *
+   * @remarks
+   * 只改状态与按钮外观，然后存盘。不做即时演示——这个开关改的是复制出去的内容，
+   * 而复制本身有明确的动作和反馈，切换开关时再演一遍反而会让人以为已经复制了。
+   *
+   * @returns 无返回值。
+   * @example
+   * // 由 #readableBtn 的点击事件触发，无需手动调用。
+   */
+  private handleReadableToggle(): void {
+    settingsForm.setReadable(!settingsForm.getReadable());
+    void this.handleSettingChange();
+  }
+
+  /**
    * 处理复制按钮点击。
    *
    * 流程：收起版本号 → 读取表单 → 兜底保存设置 → 读取当前页 → 生成链接文本 →
@@ -396,7 +419,13 @@ export class PopupApp {
       await storage.saveSettings(settings);
 
       const page = await getCurrentPageInfo();
-      const baseText = linkFormats[settings.linkFormat].generate(page);
+      // 开关开着时，把链接里的编码文字还原成可读形式：`/wiki/%E4%B8%AD%E6%96%87`
+      // 变成 `/wiki/中文`。只动文字不动符号，所以签名参数不会受影响
+      // （规则与理由见 domain/urlReadable.ts）。五个格式共用这一份 URL。
+      const data = settings.readableUrl
+        ? { ...page, url: toReadableUrl(page.url) }
+        : page;
+      const baseText = linkFormats[settings.linkFormat].generate(data);
       const finalText = `${settings.prefix}${baseText}${settings.suffix}`;
 
       await copyText(finalText);

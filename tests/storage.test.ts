@@ -105,6 +105,7 @@ describe("storage.getSettings", () => {
       locale: "ko",
       theme: "receipt",
       sound: false,
+      readableUrl: false,
     };
     stubStorage({ stored, uiLanguage: "en-US" });
 
@@ -120,6 +121,7 @@ describe("storage.getSettings", () => {
         locale: "fr",
         theme: "neon",
         sound: "yes",
+        readableUrl: "true",
       },
       uiLanguage: "zh-CN",
     });
@@ -153,6 +155,7 @@ describe("storage.saveSettings", () => {
       locale: "ja",
       theme: "pixel",
       sound: true,
+      readableUrl: true,
     };
 
     await storage.saveSettings(settings);

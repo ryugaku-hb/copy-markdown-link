@@ -109,6 +109,10 @@ export interface Messages {
   themeManual: string;
   /** 音效开关的无障碍标签（读屏软件念作“复制音效，开关，开/关”）。 */
   soundLabel: string;
+  /** 可读链接开关的无障碍标签（读屏软件念作“可读链接，开关，开/关”）。 */
+  readableLabel: string;
+  /** 可读链接开关的悬浮提示：说明会还原什么、又不会动什么。 */
+  readableHint: string;
   /** 主题区的悬浮提示：告诉用户双击可以预览反馈。 */
   themePreviewHint: string;
   /** 复制按钮文案。 */
@@ -154,6 +158,9 @@ const MESSAGES: Record<Locale, Messages> = {
     themeBauhaus: "包豪斯",
     themeManual: "手册",
     soundLabel: "复制音效",
+    readableLabel: "可读链接",
+    readableHint:
+      "链接里的文字（中文、日文、韩文、表情）都会变成 %E4%B8%AD 这种样子。开着复制出原文，关掉保留编码；空格和 & 不变，链接照样能打开。",
     themePreviewHint: "双击任意主题，预览它的复制反馈",
     copyButton: "复制链接",
     statusCopied: "已复制到剪贴板 ✓",
@@ -183,6 +190,9 @@ const MESSAGES: Record<Locale, Messages> = {
     themeBauhaus: "包浩斯",
     themeManual: "手冊",
     soundLabel: "複製音效",
+    readableLabel: "可讀連結",
+    readableHint:
+      "連結裡的文字（中文、日文、韓文、表情）都會變成 %E4%B8%AD 這種樣子。開著複製出原文，關掉保留編碼；空格和 & 不變，連結照樣能開啟。",
     themePreviewHint: "雙擊任一主題，預覽它的複製回饋",
     copyButton: "複製連結",
     statusCopied: "已複製到剪貼簿 ✓",
@@ -212,6 +222,9 @@ const MESSAGES: Record<Locale, Messages> = {
     themeBauhaus: "Bauhaus",
     themeManual: "Manual",
     soundLabel: "Copy sound",
+    readableLabel: "Readable links",
+    readableHint:
+      "Any non-ASCII text in a link — Chinese, Japanese, Korean, emoji — turns into codes like %E4%B8%AD. On: copy the original. Off: keep the codes. Spaces and & never change, so the link still opens.",
     themePreviewHint: "Double-click a theme to preview its copy feedback",
     copyButton: "Copy link",
     statusCopied: "Copied to clipboard ✓",
@@ -243,6 +256,9 @@ const MESSAGES: Record<Locale, Messages> = {
     themeBauhaus: "バウハウス",
     themeManual: "マニュアル",
     soundLabel: "コピー音",
+    readableLabel: "リンクを読みやすく",
+    readableHint:
+      "リンク内の文字（中国語・日本語・韓国語・絵文字）は %E4%B8%AD のような符号になります。オンで原文、オフで符号のままコピー。空白や & は変わらないのでリンクは開けます。",
     themePreviewHint: "テーマをダブルクリックするとコピー時の演出を試せます",
     copyButton: "リンクをコピー",
     statusCopied: "クリップボードにコピーしました ✓",
@@ -274,6 +290,9 @@ const MESSAGES: Record<Locale, Messages> = {
     themeBauhaus: "바우하우스",
     themeManual: "매뉴얼",
     soundLabel: "복사음",
+    readableLabel: "읽기 쉬운 링크",
+    readableHint:
+      "링크 속 문자(중국어·일본어·한국어·이모지)는 %E4%B8%AD 같은 코드로 바뀝니다. 켜면 원문, 끄면 코드 그대로 복사합니다. 공백과 & 는 바뀌지 않아 링크는 그대로 열립니다.",
     themePreviewHint: "테마를 더블클릭하면 복사 효과를 미리 볼 수 있습니다",
     copyButton: "링크 복사",
     statusCopied: "클립보드에 복사되었습니다 ✓",
