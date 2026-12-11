@@ -31,6 +31,34 @@ import { settingsForm } from "./settingsForm";
 import { playThemeSound, setSoundEnabled } from "./sound";
 
 /**
+ * 让「鼠标按下」不抢走焦点。
+ *
+ * @remarks
+ * 弹窗打开时焦点被放在「复制链接」上，回车就能复制——这是整个界面的主操作。
+ * 但主题按钮、两枚开关都是 `<button>`，浏览器默认会在鼠标按下的一瞬间把焦点
+ * 移过去。焦点一走，回车就不再是复制，而是「再按一次这个按钮」：切完主题想
+ * 按回车复制，结果又把同一个主题选了一遍，只能先用鼠标点一下复制按钮把焦点
+ * 抢回来，体验上就像键盘失灵。
+ *
+ * 在 `mousedown` 里调用 `preventDefault()` 即可让焦点原地不动：按下、点击、
+ * 悬停样式都照常，只有「转移焦点」这一步被拦下。键盘操作不经过 `mousedown`，
+ * 所以用 Tab 走到主题按钮再按回车，依旧能选中主题。
+ *
+ * @param el - 需要套用的元素；给它的事件是冒泡监听，容器上的子按钮也算。
+ * @returns 无返回值。
+ * @example
+ * // 主题选择器里有六个按钮，绑在容器上一次就够
+ * keepFocusOnMouseDown(elements.themePicker);
+ */
+function keepFocusOnMouseDown(el: HTMLElement): void {
+  el.addEventListener("mousedown", (event) => {
+    // 只挡主键：右键菜单和中键的新标签页行为不该被牵连。
+    if (event.button !== 0) return;
+    event.preventDefault();
+  });
+}
+
+/**
  * Popup 应用。
  *
  * 负责启动页面、绑定事件，并编排复制流程、语言菜单与语言切换流程。
@@ -119,6 +147,11 @@ export class PopupApp {
     elements.copyBtn.addEventListener("click", () => {
       void this.handleCopy();
     });
+
+    // 鼠标点这几处时，别把焦点从「复制链接」上带走。
+    keepFocusOnMouseDown(elements.themePicker);
+    keepFocusOnMouseDown(elements.soundBtn);
+    keepFocusOnMouseDown(elements.readableBtn);
 
     elements.localeBtn.addEventListener("click", () => {
       this.toggleLocaleMenu();
