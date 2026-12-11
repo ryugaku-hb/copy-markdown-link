@@ -104,6 +104,7 @@ describe("storage.getSettings", () => {
       linkFormat: "plain",
       locale: "ko",
       theme: "receipt",
+      sound: false,
     };
     stubStorage({ stored, uiLanguage: "en-US" });
 
@@ -118,6 +119,7 @@ describe("storage.getSettings", () => {
         linkFormat: "url",
         locale: "fr",
         theme: "neon",
+        sound: "yes",
       },
       uiLanguage: "zh-CN",
     });
@@ -150,6 +152,7 @@ describe("storage.saveSettings", () => {
       linkFormat: "html",
       locale: "ja",
       theme: "pixel",
+      sound: true,
     };
 
     await storage.saveSettings(settings);

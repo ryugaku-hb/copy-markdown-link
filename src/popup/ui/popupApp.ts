@@ -26,6 +26,7 @@ import {
   playMenuOpen,
 } from "./motion";
 import { settingsForm } from "./settingsForm";
+import { playThemeSound, setSoundEnabled } from "./sound";
 
 /**
  * Popup 应用。
@@ -71,6 +72,9 @@ export class PopupApp {
       // applySettings 内部会回填表单并重绘语言菜单，菜单只需要渲染这一次。
       // 它同时把 locale 写进 settingsForm，之后全应用都从那里读。
       settingsForm.applySettings(settings);
+      // 表单只负责按钮外观，真正让音效层静音的是这一句：开关在存储里关着，
+      // 第一次复制就不该出声（而不是等用户再点一次开关才生效）。
+      setSoundEnabled(settings.sound);
 
       this.bindEvents();
 
@@ -140,6 +144,11 @@ export class PopupApp {
         void this.handleSettingChange();
       });
     }
+
+    // 音效开关：点一下切换并立即保存，与主题同一策略。
+    elements.soundBtn.addEventListener("click", () => {
+      this.handleSoundToggle();
+    });
 
     // 主题三选一：点击即应用并保存，与语言、格式走同一条「即时生效」策略。
     elements.themePicker.addEventListener("click", (event) => {
@@ -318,6 +327,30 @@ export class PopupApp {
         "warning",
       );
     }
+  }
+
+  /**
+   * 切换音效开关。
+   *
+   * @remarks
+   * 三件事按顺序做：改表单状态与图标 → 让音效层立即生效 → 存盘。
+   *
+   * 打开时顺手放一声当前主题的音效：用户刚打开的就是听觉反馈，
+   * 让他当场听到“开了之后是什么样”，比任何说明文字都直接。
+   * 关闭时反过来不出声——已经静音了，再响一下自相矛盾。
+   *
+   * @returns 无返回值。
+   * @example
+   * // 由 #soundBtn 的点击事件触发，无需手动调用。
+   */
+  private handleSoundToggle(): void {
+    const next = !settingsForm.getSound();
+
+    settingsForm.setSound(next);
+    setSoundEnabled(next);
+    if (next) playThemeSound(settingsForm.getTheme());
+
+    void this.handleSettingChange();
   }
 
   /**

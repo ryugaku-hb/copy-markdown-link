@@ -254,6 +254,28 @@ const LABEL: readonly Tone[] = [
 /** 共享的音频上下文，第一次出声时才创建（创建本身有开销，不该拖慢弹窗启动）。 */
 let context: AudioContext | null = null;
 
+/**
+ * 音效开关。
+ *
+ * @remarks
+ * 放在本模块而不是 `settingsForm`：判断“要不要出声”是音效层自己的事，
+ * 任何调用 `playThemeSound()` 的地方都自动受它约束，不必逐个记得先查设置。
+ * 真实值由 `PopupApp` 在启动时和用户切换开关时写入（见 `setSoundEnabled`）。
+ */
+let enabled = true;
+
+/**
+ * 设置音效开关。
+ *
+ * @param value - `true` 允许出声，`false` 让随后所有音效静默。
+ * @returns 无返回值。
+ * @example
+ * setSoundEnabled(settings.sound);
+ */
+export function setSoundEnabled(value: boolean): void {
+  enabled = value;
+}
+
 /** 白噪声缓冲，第一次用到时生成一段 0.3s 反复取用，不必每次现算。 */
 let noiseBuffer: AudioBuffer | null = null;
 
@@ -406,6 +428,8 @@ function play(recipe: readonly Tone[]): void {
  * 播放当前主题的“复制成功”音效。
  *
  * 调用前提：调用方已经判断过“减少动态效果”，这里不再重复判断。
+ * 但**音效开关**由本函数自己把关（见 `enabled`）：关掉后什么也不做，
+ * 连音频上下文都不会创建。
  *
  * @param theme - 当前主题标识。
  * @returns 无返回值。
@@ -414,6 +438,9 @@ function play(recipe: readonly Tone[]): void {
  * playThemeSound("bauhaus");
  */
 export function playThemeSound(theme: ThemeId): void {
+  // 关掉音效时直接返回：既不出声，也避免无谓地创建 AudioContext。
+  if (!enabled) return;
+
   switch (theme) {
     case "default":
       play(CONFIRM);

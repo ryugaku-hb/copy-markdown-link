@@ -103,8 +103,36 @@
 
       <!-- 主题：六款外观，点一下立即应用并保存 -->
       <div class="field">
-        <!-- 没有对应的表单控件，用 span 而不是 label，避免点击标签时焦点乱跳 -->
-        <span class="field-label" data-i18n="themeLabel">主题</span>
+        <!-- 标签与音效开关同处一行：开关管的正是下面这排主题的“回礼” -->
+        <div class="field-head">
+          <!-- 没有对应的表单控件，用 span 而不是 label，避免点击标签时焦点乱跳 -->
+          <span class="field-label" data-i18n="themeLabel">主题</span>
+
+          <!-- 音效开关：role=switch 让读屏软件念出“开/关”，
+               喇叭与斜杠两枚图形由 CSS 按 aria-checked 切换 -->
+          <button
+            id="soundBtn"
+            type="button"
+            class="sound-toggle"
+            role="switch"
+            aria-checked="true"
+            data-i18n-aria-label="soundLabel"
+          >
+            <svg
+              class="sound-toggle__icon"
+              viewBox="0 0 20 20"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M3.6 7.6h2.7L10 4.3v11.4L6.3 12.4H3.6z" />
+              <path
+                class="sound-toggle__waves"
+                d="M12.7 7.5a3.6 3.6 0 0 1 0 5M15.1 5.1a7 7 0 0 1 0 9.8"
+              />
+              <path class="sound-toggle__slash" d="M3.4 3.6l13.2 12.8" />
+            </svg>
+          </button>
+        </div>
 
         <div
           id="themePicker"

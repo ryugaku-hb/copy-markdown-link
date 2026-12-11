@@ -74,6 +74,11 @@ export const storage = {
           ? stored.locale
           : detectLocale(getPreferredLanguage()),
         theme: isTheme(stored.theme) ? stored.theme : DEFAULT_THEME,
+        // 只认真正的布尔值：存储里的 "false" 字符串同样不可信，一并回退到默认。
+        sound:
+          typeof stored.sound === "boolean"
+            ? stored.sound
+            : DEFAULT_SETTINGS.sound,
       };
     } catch (error: unknown) {
       console.error("读取设置失败，使用默认设置:", error);

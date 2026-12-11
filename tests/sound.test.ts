@@ -123,12 +123,14 @@ function installAudio(): Played[] {
  * 第二个用例拿到的还是上一个假实例，记录不到新声音。
  *
  * @param theme - 要播放的主题。
+ * @param enabled - 播放前把音效开关设成什么，默认开启。
  * @returns 这次发声的记录。
  */
-async function playOf(theme: ThemeId): Promise<Played[]> {
+async function playOf(theme: ThemeId, enabled = true): Promise<Played[]> {
   const played = installAudio();
   vi.resetModules();
   const sound = await import("@/popup/ui/sound");
+  sound.setSoundEnabled(enabled);
   sound.playThemeSound(theme);
   return played;
 }
@@ -181,6 +183,33 @@ describe("主题音效", () => {
       note.kind === "pitch" ? note.type : "noise",
     );
     expect(types).toEqual(["square", "square", "square"]);
+  });
+
+  it("关掉音效后一声不响，连音频上下文都不创建", async () => {
+    for (const theme of [
+      "default",
+      "pixel",
+      "receipt",
+      "memphis",
+      "bauhaus",
+      "manual",
+    ] as ThemeId[]) {
+      expect(await playOf(theme, false)).toEqual([]);
+    }
+  });
+
+  it("开关是即时的：关掉再打开，下一次复制又能出声", async () => {
+    const played = installAudio();
+    vi.resetModules();
+    const sound = await import("@/popup/ui/sound");
+
+    sound.setSoundEnabled(false);
+    sound.playThemeSound("default");
+    expect(played).toEqual([]);
+
+    sound.setSoundEnabled(true);
+    sound.playThemeSound("default");
+    expect(played).toHaveLength(2);
   });
 
   it("环境里没有 AudioContext 时静默跳过，不抛错", async () => {

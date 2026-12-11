@@ -37,6 +37,16 @@ let currentLocale: Locale = DEFAULT_LOCALE;
 let currentTheme: ThemeId = DEFAULT_THEME;
 
 /**
+ * 当前音效开关——全应用唯一的“要不要出声”状态。
+ *
+ * @remarks
+ * 与语言、主题同理，需要一个地方存值供 `readSettings()` 读取。
+ * 真正让音效层静音的是 `sound.ts` 里的 `setSoundEnabled()`，
+ * 这里负责的是“状态”和“按钮外观”，两者由 `PopupApp` 连起来。
+ */
+let currentSound = true;
+
+/**
  * 重建语言菜单项，并把当前语言标记为选中。
  *
  * 每个选项都是原生单选框（`input[type=radio]`），
@@ -112,6 +122,35 @@ export const settingsForm = {
   },
 
   /**
+   * 读取当前音效开关。
+   *
+   * @returns 音效是否开启。
+   * @example
+   * settingsForm.getSound(); // => true
+   */
+  getSound(): boolean {
+    return currentSound;
+  },
+
+  /**
+   * 设置音效开关并刷新按钮外观。
+   *
+   * 只改状态与 DOM，不接触存储；让音效层真正静音由调用方负责。
+   *
+   * @param enabled - 是否开启音效。
+   * @returns 无返回值。
+   * @example
+   * settingsForm.setSound(false);
+   */
+  setSound(enabled: boolean): void {
+    currentSound = enabled;
+    // role="switch" 的可访问状态：读屏软件据此播报“开/关”，
+    // 视觉上的两枚图标也由 CSS 根据这个属性切换。
+    elements.soundBtn.setAttribute("aria-checked", String(enabled));
+    elements.soundBtn.classList.toggle("is-off", !enabled);
+  },
+
+  /**
    * 读取当前界面语言。
    *
    * @remarks
@@ -177,6 +216,7 @@ export const settingsForm = {
     currentLocale = settings.locale;
     renderLocaleMenuItems();
     this.setTheme(settings.theme);
+    this.setSound(settings.sound);
   },
 
   /**
@@ -204,6 +244,7 @@ export const settingsForm = {
       linkFormat: format,
       locale: currentLocale,
       theme: currentTheme,
+      sound: currentSound,
     };
   },
 };

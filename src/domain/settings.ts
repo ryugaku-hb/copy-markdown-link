@@ -26,6 +26,15 @@ export interface Settings {
   locale: Locale;
   /** 界面主题，决定弹窗的配色与质感。 */
   theme: ThemeId;
+  /**
+   * 复制成功后是否播放当前主题的音效。
+   *
+   * @remarks
+   * 与主题分开存，而不是“跟主题绑死”：同一个人可能喜欢包豪斯的视觉，
+   * 但不想在办公室听到压印声。默认开启——音效是六款主题的一部分体验，
+   * 但必须留一个关掉它的出口。
+   */
+  sound: boolean;
 }
 
 /** 默认设置，同时用作 `chrome.storage.local.get` 的默认值。 */
@@ -35,4 +44,5 @@ export const DEFAULT_SETTINGS: Settings = {
   linkFormat: DEFAULT_LINK_FORMAT,
   locale: DEFAULT_LOCALE,
   theme: DEFAULT_THEME,
+  sound: true,
 };

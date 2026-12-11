@@ -49,6 +49,8 @@ export const elements = {
   suffixInput: getEl<HTMLInputElement>("suffix"),
   /** 主题选择器容器，内部是三枚 `data-theme-value` 按钮。 */
   themePicker: getEl<HTMLDivElement>("themePicker"),
+  /** 音效开关（喇叭图标，`role="switch"`）。 */
+  soundBtn: getEl<HTMLButtonElement>("soundBtn"),
   /** 复制按钮。 */
   copyBtn: getEl<HTMLButtonElement>("copyBtn"),
   /** 状态提示区域，显示成功、失败或警告信息。 */

@@ -6,19 +6,28 @@ import { DEFAULT_SETTINGS } from "@/domain/settings";
 import { DEFAULT_THEME } from "@/domain/theme";
 
 describe("DEFAULT_SETTINGS", () => {
-  it("默认前缀与后缀为空、格式为 markdown、语言为简体中文、主题为默认", () => {
+  it("默认前缀与后缀为空、格式为 markdown、语言为简体中文、主题为默认、音效开启", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       prefix: "",
       suffix: "",
       linkFormat: DEFAULT_LINK_FORMAT,
       locale: DEFAULT_LOCALE,
       theme: DEFAULT_THEME,
+      sound: true,
     });
   });
 
   it("各字段均为原始值，可直接写入 chrome.storage", () => {
+    // 字符串（前缀、后缀、格式、语言、主题）与布尔（音效）都是
+    // `chrome.storage` 能原样序列化的类型，没有嵌套对象或函数。
     expect(
-      Object.values(DEFAULT_SETTINGS).every((v) => typeof v === "string"),
+      Object.values(DEFAULT_SETTINGS).every(
+        (value) => typeof value === "string" || typeof value === "boolean",
+      ),
     ).toBe(true);
+  });
+
+  it("音效默认开启：装了扩展就能听到主题的声音，再由用户决定关掉", () => {
+    expect(DEFAULT_SETTINGS.sound).toBe(true);
   });
 });

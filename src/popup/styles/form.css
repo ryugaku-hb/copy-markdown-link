@@ -35,6 +35,84 @@
   color: var(--color-text-muted);
 }
 
+/*
+ * 标签行：左边是字段名，右边可以挂一枚小控件（目前只有主题行的音效开关）。
+ * 用 flex 而不是给控件绝对定位：标签文字长短随语言变化，定位值写死会在
+ * “主题 / Theme / 테마”之间对不齐。
+ */
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/*
+ * 音效开关：一枚纯图标的按钮，不占额外一行高度。
+ * 图形只用描边（stroke: currentColor），颜色跟随各主题的次要文字色，
+ * 因此六款主题下都不用单独覆盖。
+ */
+.sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.sound-toggle:hover {
+  color: var(--color-text);
+}
+
+.sound-toggle__icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/*
+ * 开：两道声波；关：声波隐去、一条对角线压上来，图标整体再淡一档。
+ * 斜杠画满整个图标（而不是只划声波那一段）：16px 下短斜线会被看成“第三条声波”，
+ * 贯穿的斜线才是通用的静音符号。
+ */
+.sound-toggle__slash {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.sound-toggle__waves {
+  opacity: 1;
+  transition: opacity 0.12s ease;
+}
+
+.sound-toggle.is-off {
+  opacity: 0.55;
+}
+
+.sound-toggle.is-off .sound-toggle__waves {
+  opacity: 0;
+}
+
+.sound-toggle.is-off .sound-toggle__slash {
+  opacity: 1;
+}
+
+[data-kbd] .sound-toggle:focus-visible {
+  outline: none;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
 .field-control {
   width: 100%;
   padding: 6px 8px;

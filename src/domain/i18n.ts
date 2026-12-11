@@ -107,6 +107,8 @@ export interface Messages {
   themeBauhaus: string;
   /** 主题名：手册风。 */
   themeManual: string;
+  /** 音效开关的无障碍标签（读屏软件念作“复制音效，开关，开/关”）。 */
+  soundLabel: string;
   /** 复制按钮文案。 */
   copyButton: string;
   /** 复制成功的状态提示。 */
@@ -149,6 +151,7 @@ const MESSAGES: Record<Locale, Messages> = {
     themeMemphis: "孟菲斯",
     themeBauhaus: "包豪斯",
     themeManual: "手册",
+    soundLabel: "复制音效",
     copyButton: "复制链接",
     statusCopied: "已复制到剪贴板 ✓",
     statusCopyFailed: "复制失败，请重试！",
@@ -176,6 +179,7 @@ const MESSAGES: Record<Locale, Messages> = {
     themeMemphis: "孟菲斯",
     themeBauhaus: "包浩斯",
     themeManual: "手冊",
+    soundLabel: "複製音效",
     copyButton: "複製連結",
     statusCopied: "已複製到剪貼簿 ✓",
     statusCopyFailed: "複製失敗，請再試一次！",
@@ -203,6 +207,7 @@ const MESSAGES: Record<Locale, Messages> = {
     themeMemphis: "Memphis",
     themeBauhaus: "Bauhaus",
     themeManual: "Manual",
+    soundLabel: "Copy sound",
     copyButton: "Copy link",
     statusCopied: "Copied to clipboard ✓",
     statusCopyFailed: "Copy failed, please try again!",
@@ -232,6 +237,7 @@ const MESSAGES: Record<Locale, Messages> = {
     themeMemphis: "メンフィス",
     themeBauhaus: "バウハウス",
     themeManual: "マニュアル",
+    soundLabel: "コピー音",
     copyButton: "リンクをコピー",
     statusCopied: "クリップボードにコピーしました ✓",
     statusCopyFailed: "コピーに失敗しました。もう一度お試しください。",
@@ -261,6 +267,7 @@ const MESSAGES: Record<Locale, Messages> = {
     themeMemphis: "멤피스",
     themeBauhaus: "바우하우스",
     themeManual: "매뉴얼",
+    soundLabel: "복사음",
     copyButton: "링크 복사",
     statusCopied: "클립보드에 복사되었습니다 ✓",
     statusCopyFailed: "복사에 실패했습니다. 다시 시도해 주세요!",
