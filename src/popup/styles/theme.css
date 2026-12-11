@@ -676,12 +676,12 @@
  * “别的主题串进来的图标”；把描边加粗、颜色提到正文色，它才像原生的一个部件。
  * 其余主题沿用基础样式的次要文字色即可，不必逐个覆盖。
  */
-[data-theme="bauhaus"] .sound-toggle,
-[data-theme="pixel"] .sound-toggle {
+[data-theme="bauhaus"] .toggle,
+[data-theme="pixel"] .toggle {
   color: var(--color-text);
 }
 
-[data-theme="bauhaus"] .sound-toggle__icon,
-[data-theme="pixel"] .sound-toggle__icon {
+[data-theme="bauhaus"] .toggle__icon,
+[data-theme="pixel"] .toggle__icon {
   stroke-width: 2;
 }

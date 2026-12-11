@@ -48,11 +48,13 @@
 }
 
 /*
- * 音效开关：一枚纯图标的按钮，不占额外一行高度。
+ * 小开关：一枚纯图标的按钮，不占额外一行高度。
+ * 类名刻意不带具体含义（不叫 sound-toggle）：声音、可读性这类小开关的结构与状态
+ * 逻辑完全一样，新增一枚照着 HTML 里的结构复制即可，不必再写样式。
  * 图形只用描边（stroke: currentColor），颜色跟随各主题的次要文字色，
  * 因此六款主题下都不用单独覆盖。
  */
-.sound-toggle {
+.toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -66,11 +68,11 @@
   transition: color 0.15s ease;
 }
 
-.sound-toggle:hover {
+.toggle:hover {
   color: var(--color-text);
 }
 
-.sound-toggle__icon {
+.toggle__icon {
   width: 16px;
   height: 16px;
   fill: none;
@@ -81,33 +83,37 @@
 }
 
 /*
- * 开：两道声波；关：声波隐去、一条对角线压上来，图标整体再淡一档。
- * 斜杠画满整个图标（而不是只划声波那一段）：16px 下短斜线会被看成“第三条声波”，
- * 贯穿的斜线才是通用的静音符号。
+ * 开：图形完整；关：图形里可隐去的部分淡出、一条“关闭标记”压上来，整体再淡一档。
+ *
+ * 标记的形状由各枚开关自己决定，类名因此不叫 slash：
+ * 音效画的是一条贯穿的对角线（静音的通用写法）——16px 下短斜线会被看成
+ * “第三条声波”，必须贯穿整个图标。
+ *
+ * __waves 只有音效开关用到，选择器匹配不到元素时不会报错。
  */
-.sound-toggle__slash {
+.toggle__slash {
   opacity: 0;
   transition: opacity 0.12s ease;
 }
 
-.sound-toggle__waves {
+.toggle__waves {
   opacity: 1;
   transition: opacity 0.12s ease;
 }
 
-.sound-toggle.is-off {
+.toggle.is-off {
   opacity: 0.55;
 }
 
-.sound-toggle.is-off .sound-toggle__waves {
+.toggle.is-off .toggle__waves {
   opacity: 0;
 }
 
-.sound-toggle.is-off .sound-toggle__slash {
+.toggle.is-off .toggle__slash {
   opacity: 1;
 }
 
-[data-kbd] .sound-toggle:focus-visible {
+[data-kbd] .toggle:focus-visible {
   outline: none;
   border-radius: var(--radius-sm);
   box-shadow: 0 0 0 2px var(--color-accent);
