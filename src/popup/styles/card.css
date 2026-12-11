@@ -6,6 +6,8 @@
  */
 
 .card {
+  /* 复制成功后的主题反馈层是卡片里的绝对定位层，需要卡片当定位基准 */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--gap-card);

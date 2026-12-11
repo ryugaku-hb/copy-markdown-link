@@ -1,10 +1,15 @@
 /**
- * 弹窗动效层。
+ * 弹窗动效层：通用节奏。
  *
  * 为什么单独拆一层：
  * 1. 动效属于“体验”，不属于“逻辑”。混在 `PopupApp` 里会让复制流程的主线读不清；
  * 2. `prefers-reduced-motion` 只在这一层判断一次，业务代码不必到处关心无障碍设置；
- * 3. 动效实现被关在这一个文件里，将来换方案不必动业务代码。
+ * 3. 动效实现被关在这一层里，将来换方案不必动业务代码。
+ *
+ * 三个文件的分工：
+ * - `motionCore.ts`：缓动常量、`animate()` 封装、粒子爆发——两边都要用的底座；
+ * - 本文件：与主题无关的节奏，入场、按钮回弹、扫光、失败抖动、菜单与文案过渡；
+ * - `themeEffects.ts`：六款主题各自的“复制成功”回礼，按当前主题分派。
  *
  * 技术选型：全部用浏览器原生的 **Web Animations API**（`Element.animate`）。
  * 早先用的是 GSAP，但这里总共只有五段动画、只用到 from / fromTo / timeline / stagger
@@ -17,91 +22,25 @@
  * 另外，GSAP 的 `clearProps` 在这里也不需要了：原生动画只要不设 `fill: forwards`，
  * 播完就自动回到样式表里的值，不会留下内联样式。
  *
- * **canvas-confetti** 保留：它只管“复制成功”那一刻的粒子爆发，3 kB，
- * 用一个 canvas 画完所有粒子，比用 DOM 造几十个 span 再逐个动画便宜得多，
- * 也不会污染布局。
- *
  * 所有动效都遵循一条底线：**动效只作用于视觉，不改变布局尺寸**，
  * 因此动画进行中不会出现按钮跳动、文字换行错位这类问题。
  */
 
-import confetti from "canvas-confetti";
-
-/** 粒子配色：与按钮主色、状态成功色同源，另加一点暖黄做点缀。 */
-const PARTICLE_COLORS = ["#10b981", "#34d399", "#a7f3d0", "#fbbf24"];
-
-/**
- * 缓动常量。
- *
- * 注释里保留了当初 GSAP 的写法，方便对照“这里原来是什么手感”。
- * 值都是标准 CSS 缓动函数，直接交给 `Element.animate` 的 `easing`。
- */
-const EASE = {
-  /** 对应 `power3.out`：起步快、收尾极缓，适合整块入场。 */
-  outStrong: "cubic-bezier(0.215, 0.61, 0.355, 1)",
-  /** 对应 `power2.out`：日常小位移的默认手感。 */
-  out: "cubic-bezier(0.25, 0.46, 0.45, 0.94)",
-  /** 对应 `power2.in`：起步慢、越走越快，适合离场。 */
-  in: "cubic-bezier(0.55, 0.085, 0.68, 0.53)",
-} as const;
+import { DEFAULT_THEME, isTheme, type ThemeId } from "@/domain/theme";
+import { animate, EASE, prefersReducedMotion } from "./motionCore";
+import { playThemeEffect } from "./themeEffects";
 
 /**
- * 记下每个元素“当前正在播放的那段动画”。
+ * 读取当前主题。
  *
- * 作用等价于 GSAP 的 `overwrite: true`：连续点击时先掐掉上一段，免得两段动画叠着跑。
+ * 主题挂在 `<html data-theme>` 上（见 `theme.css`），这里直接从 DOM 读，
+ * 免得动效层再依赖一遍设置对象；值缺失或非法时按默认主题处理。
  *
- * 这里刻意不用 `element.getAnimations()`：它会把元素上的 CSS 动画一并返回
- * （比如复制按钮那道扫光），取消它就会把扫光也打断。
+ * @returns 当前生效的主题标识。
  */
-const running = new WeakMap<Element, Animation>();
-
-/**
- * 判断用户是否开启了系统级的“减少动态效果”。
- *
- * 开启后本模块的所有函数都直接返回，界面变成“瞬间到位”，
- * 不做淡入、不做位移、也不放粒子。
- *
- * @returns 需要减少动态效果时返回 `true`。
- * @example
- * if (prefersReducedMotion()) return;
- */
-function prefersReducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-/**
- * 在元素上播放一段关键帧动画，并自动处理“重播前先停下来”。
- *
- * 同时是一个薄封装：把 `Element.animate` 的 options 收窄成我们实际会用到的几项，
- * 免得每个调用点都写一遍 `fill` 与重播逻辑。
- *
- * @param el - 要动画的元素。
- * @param keyframes - 关键帧数组，`offset` 用 0~1 表示在时间轴上的位置。
- * @param options - 时长、延迟、缓动与填充模式，单位毫秒。
- * @returns 本次播放的动画对象，可用于监听结束。
- * @example
- * animate(menu, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
- */
-function animate(
-  el: Element,
-  keyframes: Keyframe[],
-  options: KeyframeAnimationOptions,
-): Animation {
-  running.get(el)?.cancel();
-
-  const animation = el.animate(keyframes, options);
-  running.set(el, animation);
-
-  // 只有“自己仍是最新那段”时才清登记，避免把后来者挤出表外。
-  animation.addEventListener(
-    "finish",
-    () => {
-      if (running.get(el) === animation) running.delete(el);
-    },
-    { once: true },
-  );
-
-  return animation;
+function currentTheme(): ThemeId {
+  const value = document.documentElement.dataset.theme;
+  return isTheme(value) ? value : DEFAULT_THEME;
 }
 
 /**
@@ -177,11 +116,12 @@ export function playIntro(): void {
  * 三件事同时发生：
  * 1. 按钮被按下再弹回，给出“操作被接收”的物理反馈；
  * 2. 一道高光从按钮左侧扫过（CSS 动画，这里只负责加/摘类）；
- * 3. 卡片外圈泛一次绿光，并从按钮中心炸出两波粒子。
+ * 3. 卡片外圈泛一次光，再交给当前主题给出自己的那一下（粒子、音符、打字、几何件……）。
  *
- * 粒子分两波而不是一波：单波看起来像一次性喷溅，两波（第二波更散更慢）才有“炸开”的层次。
+ * 第三步是本层与主题的接缝：通用节奏只管表达“被接收了”，
+ * 至于“用什么方式庆祝”由 `themeEffects.ts` 按主题决定。
  *
- * @param anchor - 触发动效的按钮，粒子的爆发原点取它的中心。
+ * @param anchor - 触发动效的按钮，也是主题反馈的坐标原点。
  * @returns 无返回值。
  * @example
  * playCopySuccess(elements.copyBtn);
@@ -213,54 +153,7 @@ export function playCopySuccess(anchor: HTMLElement): void {
     window.setTimeout(() => card.classList.remove("is-celebrating"), 720);
   }
 
-  burstFrom(anchor);
-}
-
-/**
- * 从元素中心炸出两波粒子。
- *
- * 坐标要换算成 0~1 的比例：`canvas-confetti` 用的是视口相对坐标，
- * 而弹窗只有 344px 宽，直接传像素会让粒子从屏幕外飞进来。
- *
- * @param anchor - 粒子爆发原点所在的元素。
- * @returns 无返回值。
- */
-function burstFrom(anchor: HTMLElement): void {
-  const rect = anchor.getBoundingClientRect();
-  const origin = {
-    x: (rect.left + rect.width / 2) / window.innerWidth,
-    y: (rect.top + rect.height / 2) / window.innerHeight,
-  };
-
-  const base = {
-    origin,
-    colors: PARTICLE_COLORS,
-    disableForReducedMotion: true,
-    zIndex: 2147483647,
-  } as const;
-
-  void confetti({
-    ...base,
-    particleCount: 18,
-    spread: 55,
-    startVelocity: 22,
-    scalar: 0.62,
-    ticks: 70,
-    gravity: 0.9,
-  });
-
-  window.setTimeout(() => {
-    void confetti({
-      ...base,
-      origin: { x: origin.x, y: origin.y - 0.02 },
-      particleCount: 10,
-      spread: 95,
-      startVelocity: 14,
-      scalar: 0.45,
-      ticks: 90,
-      gravity: 0.7,
-    });
-  }, 120);
+  playThemeEffect(currentTheme(), anchor);
 }
 
 /**

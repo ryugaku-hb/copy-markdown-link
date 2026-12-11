@@ -1,0 +1,121 @@
+/*
+ * 主题专属的“复制成功”反馈。
+ *
+ * 六款主题共用一个触发点（复制按钮），但回应各不相同：默认撒绿粒子、像素响一声
+ * 再炸方块、小票逐字打出来、孟菲斯飞几何件、包豪斯扫一道套色条、手册盖一个勾。
+ *
+ * 三条约定：
+ * 1. 元素全由 JS 临时创建、动画结束即删除，结构里不留节点（这里只提供长相）；
+ * 2. 反馈层铺满卡片且 `pointer-events: none`，不挡主题按钮、复制按钮与版本号；
+ * 3. 颜色一律吃主题变量，换配色时这些形状会自己跟着变，不需要回来改。
+ */
+
+/*
+ * 反馈层：卡片里的绝对定位基准面，`inset: 0` 正好和卡片内边距无关。
+ * `z-index: 2` 不能省：状态行和预览块带着 `rise-in` 动画（`fill: both`），
+ * 会在自己身上建出层叠上下文，不抬这一层的话，纸和几何件会被它们的文字压住，
+ * 看起来像印刷时把字叠印在了纸上。
+ */
+.fx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* 几何件：只负责定位，位移与旋转全部由 JS 的关键帧给出 */
+.fx-shape,
+.fx-block {
+  position: absolute;
+  display: block;
+  line-height: 0;
+}
+
+/*
+ * 几何件定在 15px：14px 在 344px 的弹窗里只能算“碎屑”，认不出是三角还是圆；
+ * 再大（试过 18px）就变成贴纸，压住主题按钮上的字反而不像撒出来的纸片。
+ */
+.fx-shape svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ============================ 包豪斯 ============================ */
+
+/*
+ * 套色条：红、黄、蓝三段等分，宽高由 JS 按按钮尺寸给出。
+ * `transform-origin: left center` 让“印”的动作从左往右长，而不是从中间撑开。
+ */
+.fx-bar {
+  position: absolute;
+  height: 4px;
+  background: linear-gradient(
+    90deg,
+    #d4372b 0 33.4%,
+    #f0b429 33.4% 66.7%,
+    #1f4fa3 66.7% 100%
+  );
+  transform-origin: left center;
+}
+
+/* ============================ 小票 ============================ */
+
+/*
+ * 打字机：容器宽度由 JS 按整句量好钉死，所以一个字一个字落下来时整行不会重新居中。
+ * 光标是行内元素、紧跟在最后一个字后面——不能给它绝对定位到容器右端，
+ * 那样它会在打第一个字时就停在整句的末尾，像一根飘着的竖条。
+ */
+.fx-typed {
+  position: relative;
+  display: inline-block;
+  text-align: left;
+  white-space: pre;
+}
+
+.fx-caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 1.02em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: currentColor;
+  animation: fx-caret-blink 620ms steps(1, end) infinite;
+}
+
+/* 硬切而不是渐隐：真实打印机的光标是“亮、灭”，不留过渡 */
+@keyframes fx-caret-blink {
+  0%,
+  50% {
+    opacity: 1;
+  }
+
+  50.01%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-caret {
+    animation: none;
+  }
+}
+
+/* ============================ 手册 ============================ */
+
+/*
+ * 方框勾：白底、细蓝框、蓝勾，像说明书里“第 1 步已完成”的标注。
+ * 旋转交给 JS 的关键帧（-7deg 的手写感），这里不设 transform。
+ */
+.fx-check {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--color-accent);
+  border-radius: 2px;
+  background: var(--color-surface);
+  color: var(--color-accent);
+  box-shadow: 0 4px 10px -8px rgb(0 0 0 / 0.4);
+}
