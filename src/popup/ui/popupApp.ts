@@ -79,6 +79,9 @@ export class PopupApp {
   /** 复制流程是否正在进行，用于挡住连点造成的并发写入。 */
   private busy = false;
 
+  /** 输入框防抖保存的定时器；`undefined` 表示当前没有待写入的改动。 */
+  private saveTimer: number | undefined;
+
   /**
    * 启动应用。
    *
@@ -169,14 +172,25 @@ export class PopupApp {
 
     // 格式、前缀、后缀改动后立即保存：`change` 对下拉框是选中另一项、对输入框是失焦或回车，
     // 值没变都不会触发，因此不像 `input` 那样每敲一个字写一次存储。
-    // 这样改完直接关掉弹窗也不会丢，与语言「切换即保存」保持一致。
     for (const control of [
       elements.formatSelect,
       elements.prefixInput,
       elements.suffixInput,
     ]) {
       control.addEventListener("change", () => {
+        // change 已经把最新值存了，排队中的那次防抖保存就是多余的。
+        this.cancelSettingSave();
         void this.handleSettingChange();
+      });
+    }
+
+    // 但只靠 `change` 有一个洞：打完字直接去点网页，扩展弹窗一关，文档就销毁了，
+    // `blur` 和 `change` 都不会发生，最后这几次输入直接丢失，下次打开还是旧值。
+    // 所以输入框额外监听 `input`，用 400ms 防抖保存——手停下来就落盘一次，
+    // 既不必等失焦，也不会每敲一个字写一次存储。
+    for (const input of [elements.prefixInput, elements.suffixInput]) {
+      input.addEventListener("input", () => {
+        this.scheduleSettingSave();
       });
     }
 
@@ -357,6 +371,43 @@ export class PopupApp {
         "warning",
       );
     }
+  }
+
+  /**
+   * 安排一次延迟保存。
+   *
+   * @remarks
+   * 只服务「边打字边存」：每敲一个字就重排一次定时器，等手停下来才真正写入。
+   * 400ms 是打字停顿与「感觉已经存好了」之间的折中——比它短的连续输入只会
+   * 覆盖同一个定时器，不会产生多余的存储写入。
+   *
+   * @param delay - 静默多久后写入，毫秒。
+   * @returns 无返回值。
+   * @example
+   * // 由 #prefix / #suffix 的 input 事件触发
+   * this.scheduleSettingSave();
+   */
+  private scheduleSettingSave(delay = 400): void {
+    this.cancelSettingSave();
+    this.saveTimer = window.setTimeout(() => {
+      this.saveTimer = undefined;
+      void this.handleSettingChange();
+    }, delay);
+  }
+
+  /**
+   * 取消排队中的那次保存。
+   *
+   * @remarks
+   * `change` 已经把最新值写进存储时调用，避免 400ms 后再重复写一次；
+   * 字段本身就是「有没有排队」的标记，`undefined` 时直接返回。
+   *
+   * @returns 无返回值。
+   */
+  private cancelSettingSave(): void {
+    if (this.saveTimer === undefined) return;
+    window.clearTimeout(this.saveTimer);
+    this.saveTimer = undefined;
   }
 
   /**
