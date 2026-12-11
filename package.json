@@ -51,7 +51,6 @@
     "vitest": "^3.2.7"
   },
   "dependencies": {
-    "canvas-confetti": "^1.9.4",
-    "gsap": "^3.15.1"
+    "canvas-confetti": "^1.9.4"
   }
 }
