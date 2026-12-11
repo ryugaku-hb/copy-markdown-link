@@ -4,6 +4,7 @@
  * 为什么单独拆一层：
  * 1. 动效属于“体验”，不属于“逻辑”。混在 `PopupApp` 里会让复制流程的主线读不清；
  * 2. `prefers-reduced-motion` 只在这一层判断一次，业务代码不必到处关心无障碍设置；
+ *    唯一的例外是声音——它属于听觉通道，不随这个视觉偏好一起关闭（见 `playCopySuccess`）；
  * 3. 动效实现被关在这一层里，将来换方案不必动业务代码。
  *
  * 三个文件的分工：
@@ -28,6 +29,7 @@
 
 import { DEFAULT_THEME, isTheme, type ThemeId } from "@/domain/theme";
 import { animate, EASE, prefersReducedMotion } from "./motionCore";
+import { playThemeSound } from "./sound";
 import { playThemeEffect } from "./themeEffects";
 
 /**
@@ -121,12 +123,22 @@ export function playIntro(): void {
  * 第三步是本层与主题的接缝：通用节奏只管表达“被接收了”，
  * 至于“用什么方式庆祝”由 `themeEffects.ts` 按主题决定。
  *
+ * 另外，进入本函数的第一件事是播放当前主题的音效。声音不受“减少动态效果”影响，
+ * 因此它在判断之前起播：开了该设置的人看不到动画，依然听得见“复制好了”。
+ *
  * @param anchor - 触发动效的按钮，也是主题反馈的坐标原点。
  * @returns 无返回值。
  * @example
  * playCopySuccess(elements.copyBtn);
  */
 export function playCopySuccess(anchor: HTMLElement): void {
+  // 先出声，再判断要不要动：`prefers-reduced-motion` 表达的是“少看动画”，
+  // 不是“别出声”，所以声音必须放在下面那个 return 之前。
+  // 顺带一个好处——声音和动画都从这一行起算，仍然落在同一拍上。
+  // （原先这一步在 `playThemeEffect()` 内部，位于 return 之后，
+  //  等于给开了“减少动态效果”的人静音。）
+  playThemeSound(currentTheme());
+
   if (prefersReducedMotion()) return;
 
   // 按下再回弹：0.955 → 冲过头 → 回落 → 落位，四段拼出 elastic 的余振。

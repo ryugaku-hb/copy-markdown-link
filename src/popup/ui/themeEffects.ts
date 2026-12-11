@@ -14,7 +14,6 @@
 
 import type { ThemeId } from "../../domain/theme";
 import { animate, burst, EASE } from "./motionCore";
-import { playThemeSound } from "./sound";
 
 /** 默认主题的粒子配色：与按钮主色、状态成功色同源，另加一点暖黄点缀。 */
 const DEFAULT_COLORS = ["#10b981", "#34d399", "#a7f3d0", "#fbbf24"];
@@ -452,9 +451,13 @@ function tapeLabel(anchor: HTMLElement): void {
 }
 
 /**
- * 播放当前主题的“复制成功”反馈。
+ * 播放当前主题的“复制成功”视觉反馈。
  *
  * 调用前提：调用方已经判断过“减少动态效果”，这里不再重复判断。
+ *
+ * 这一层只管画面。声音虽然和画面同拍（配方按这里的动画节点排的时间），
+ * 但归 `sound.ts` 管，由 `motion.ts` 单独起播——因为“减少动态效果”是视觉偏好，
+ * 不该顺带把声音关掉，两条通道各自判断才说得清。
  *
  * @param theme - 当前主题标识。
  * @param anchor - 复制按钮，既当坐标原点也当层级参照。
@@ -463,9 +466,6 @@ function tapeLabel(anchor: HTMLElement): void {
  * playThemeEffect("receipt", elements.copyBtn);
  */
 export function playThemeEffect(theme: ThemeId, anchor: HTMLElement): void {
-  // 声音与画面同拍起播，配方在 sound.ts 里按各主题的动画节点对齐。
-  playThemeSound(theme);
-
   switch (theme) {
     case "pixel":
       burst(anchor, {
