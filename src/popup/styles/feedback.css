@@ -94,4 +94,40 @@
   line-height: 1.625;
   color: var(--color-text-body);
   word-break: break-all;
+  /*
+   * 限高、框内滚动，而不是把文字截掉。
+   *
+   * 一篇长文的标题就有六七十个字，再带上 `?utm_source=…&spm=…` 这类参数，
+   * 预览能长到十几行，把弹窗撑过 Chrome 的 600px 上限——超出的部分直接被裁，
+   * 连底部的按钮边都看不见。预览的用途是核对内容，所以不能省略号截断，
+   * 只能让它在框里自己滚；正常长度的链接仍会完整展开，看不出区别。
+   *
+   * 两行写法：先按「5 行 × 行高 1.625」算出像素，给不支持 `lh` 的版本兜底；
+   * 再写 `5lh`，让较新的 Chrome 直接按实际行高计算，将来改行高也不用回来同步。
+   */
+  max-height: calc(1.625em * 5 + 14px);
+  max-height: calc(5lh + 14px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/*
+ * 内容真的超出时，右侧露出一条 4px 的细滚动条。
+ *
+ * 为什么要有条件：macOS 的浮层滚动条静止时完全隐形，光靠 overflow: auto
+ * 用户根本看不出“下面还有”，只会以为文字被切断了；而常驻滚动条又会让正常
+ * 长度的预览多出一条没用的竖线。CSS 自己判断不了有没有溢出，所以由
+ * ui/feedback.ts 在写入内容时量一次，超出才挂 `.is-long`。
+ *
+ * 用 ::-webkit-scrollbar 而不是 mask 渐隐：Chrome 一旦发现滚动条被自定义，
+ * 就会把它从浮层样式切成常显样式，正好用来当提示；而 mask 会把边框一起
+ * 淡掉——包豪斯那种 2px 黑框下边缘会像没画完。
+ */
+.preview.is-long::-webkit-scrollbar {
+  width: 4px;
+}
+
+.preview.is-long::-webkit-scrollbar-thumb {
+  border-radius: 2px;
+  background: var(--color-border-strong);
 }

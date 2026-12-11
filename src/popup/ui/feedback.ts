@@ -67,6 +67,12 @@ export const feedback = {
   showPreview(content: string): void {
     elements.preview.classList.remove("hidden");
     elements.preview.textContent = content;
+
+    // 先显示再量：隐藏状态下 scrollHeight 是 0，判断不出有没有溢出。
+    // 溢出时挂上 .is-long，样式表会在底部加 12px 渐隐，提示“还能滚”。
+    const overflowing =
+      elements.preview.scrollHeight > elements.preview.clientHeight + 1;
+    elements.preview.classList.toggle("is-long", overflowing);
   },
 
   /**
@@ -78,6 +84,7 @@ export const feedback = {
    */
   hidePreview(): void {
     elements.preview.classList.add("hidden");
+    elements.preview.classList.remove("is-long");
     elements.preview.textContent = "";
   },
 };
