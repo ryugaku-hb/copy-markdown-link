@@ -13,7 +13,6 @@ import {
   t,
 } from "@/domain/i18n";
 
-/** 提取文案中的 `{name}` 占位符名字，排序后返回，便于逐语言比对。 */
 function placeholdersOf(text: string): string[] {
   return [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
 }

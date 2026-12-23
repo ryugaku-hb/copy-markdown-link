@@ -3,11 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "@/domain/errors";
 import { getCurrentPageInfo } from "@/services/currentPage";
 
-/**
- * 用桩替代 `chrome.tabs.query`。
- *
- * @param tabs - 查询返回的标签页数组。
- */
 function stubTabs(tabs: chrome.tabs.Tab[]): void {
   vi.stubGlobal("chrome", {
     tabs: { query: vi.fn(async () => tabs) },

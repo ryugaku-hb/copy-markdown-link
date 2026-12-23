@@ -1,17 +1,3 @@
-/*
- * 复制按钮与光扫高光。
- *
- * 悬停轻微抬起、按下回缩、进行中降透明度，三个状态都用过渡而不是瞬变；
- * 成功时的高光是伪元素动画，动画结束靠摘类复位，不在 DOM 里留节点。
- */
-
-/*
- * 按钮、状态提示与预览的紧凑组合。
- *
- * 组内统一 8px 间距，提示的上下边距因此一致（8px / 8px）；
- * 与上方表单区块之间仍由卡片的 16px gap 拉开层次。
- * 提示与预览隐藏时组内只剩按钮，间距不会产生空白，默认态与原来一致。
- */
 .copy-group {
   display: flex;
   flex-direction: column;
@@ -19,7 +5,6 @@
 }
 
 .copy-btn {
-  /* 光扫 ::after 需要以按钮为定位基准，并被圆角裁掉 */
   position: relative;
   overflow: hidden;
   width: 100%;
@@ -39,7 +24,7 @@
 
 .copy-btn:hover {
   background: var(--color-primary-hover);
-  /* 轻微抬起 + 绿色投影：鼠标悬停时按钮像被“托”起来一点 */
+
   transform: translateY(-1px);
   box-shadow: 0 4px 10px -4px rgb(5 150 105 / 0.5);
 }
@@ -49,11 +34,6 @@
   transform: scale(0.98);
 }
 
-/*
- * 复制进行中（JS 的重入保护会把按钮设为 disabled）。
- * 只轻微降透明度并压掉悬停/按下的位移，不改成灰色禁用块，
- * 因为这个状态通常只有几十毫秒，闪一下灰反而更扎眼。
- */
 .copy-btn:disabled {
   opacity: 0.85;
   cursor: default;
@@ -67,12 +47,6 @@
     0 0 0 3px #10b981;
 }
 
-/*
- * 复制成功时从按钮上扫过的一道高光。
- *
- * 用伪元素而不是额外 DOM 节点：动画结束就靠摘类复位，不会在结构里留下垃圾。
- * 只有 `.is-sweeping` 存在时才播放，因此连续点击也会重新触发（JS 里会先强制重排）。
- */
 .copy-btn::after {
   content: "";
   position: absolute;
@@ -92,7 +66,6 @@
   animation: copy-btn-sweep 560ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* 包豪斯与手册自带反馈层（黑版 / 标签带），白扫光会把它们洗掉一层，故关掉 */
 html[data-theme="bauhaus"] .copy-btn::after,
 html[data-theme="manual"] .copy-btn::after {
   content: none;

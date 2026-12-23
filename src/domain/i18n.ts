@@ -1,31 +1,7 @@
-/**
- * 国际化（i18n）领域模块。
- *
- * 集中维护五种界面语言的文案与语言元信息，
- * 纯数据 + 查表，不依赖 DOM、chrome API，可直接单测。
- */
-
-/**
- * 支持的界面语言。
- *
- * - `zh-CN`：简体中文（默认）；
- * - `zh-TW`：繁体中文；
- * - `en`：英语；
- * - `ja`：日语；
- * - `ko`：韩语。
- */
 export type Locale = "zh-CN" | "zh-TW" | "en" | "ja" | "ko";
 
-/**
- * 默认界面语言，首次安装或存储值非法时使用。
- */
 export const DEFAULT_LOCALE: Locale = "zh-CN";
 
-/**
- * 语言选择器中的显示名。
- *
- * 一律使用该语言自身的写法，方便用户在自己的语言里找到对应选项。
- */
 export const LOCALE_NAMES: Record<Locale, string> = {
   "zh-CN": "简体中文",
   "zh-TW": "繁體中文",
@@ -34,16 +10,6 @@ export const LOCALE_NAMES: Record<Locale, string> = {
   ko: "한국어",
 };
 
-/**
- * 语言按钮上显示的短码。
- *
- * 标题行右侧的空间是固定的：全名（“繁體中文”“日本語”）会把标题挤窄，
- * 单字 / 两字符的短码在五种语言之间宽度几乎不变，切语言时按钮不会跳动。
- * 语言全名仍然保留在展开的菜单里，所以短码只负责“我现在是哪种语言”。
- *
- * @example
- * LOCALE_SHORT_NAMES["zh-CN"]; // => "中"
- */
 export const LOCALE_SHORT_NAMES: Record<Locale, string> = {
   "zh-CN": "中",
   "zh-TW": "繁",
@@ -52,16 +18,6 @@ export const LOCALE_SHORT_NAMES: Record<Locale, string> = {
   ko: "한",
 };
 
-/**
- * 各界面语言在 Chrome `_locales` 目录里对应的目录名。
- *
- * 扩展元信息（`chrome://extensions` 与商店里的名称、描述）由 Chrome 原生的
- * `__MSG_...__` 机制渲染，目录名用下划线写法而非 BCP 47 连字符写法，
- * 这张表是两套语言标识之间的唯一映射，`_locales` 一致性测试也依赖它。
- *
- * @example
- * CHROME_LOCALES["zh-CN"]; // => "zh_CN"
- */
 export const CHROME_LOCALES: Record<Locale, string> = {
   "zh-CN": "zh_CN",
   "zh-TW": "zh_TW",
@@ -70,76 +26,64 @@ export const CHROME_LOCALES: Record<Locale, string> = {
   ko: "ko",
 };
 
-/**
- * 全部界面文案的键集合。
- *
- * 以简体中文为基准定义，`MESSAGES` 的类型为 `Record<Locale, Messages>`，
- * 因此任何语言缺键或写错键名都会在编译期报错。
- */
 export interface Messages {
-  /** 扩展名（标题栏与页面标题）。 */
   appName: string;
-  /** 标题下方的一行说明。 */
+
   subtitle: string;
-  /** 语言选择器的无障碍标签。 */
+
   languageLabel: string;
-  /** “链接格式”标签。 */
+
   formatLabel: string;
-  /** “前缀（可选）”标签。 */
+
   prefixLabel: string;
-  /** 前缀输入框占位符。 */
+
   prefixPlaceholder: string;
-  /** “后缀（可选）”标签。 */
+
   suffixLabel: string;
-  /** 后缀输入框占位符。 */
+
   suffixPlaceholder: string;
-  /** “主题”标签。 */
+
   themeLabel: string;
-  /** 主题名：默认浅色。 */
+
   themeDefault: string;
-  /** 主题名：像素风。 */
+
   themePixel: string;
-  /** 主题名：小票风。 */
+
   themeReceipt: string;
-  /** 主题名：孟菲斯。 */
+
   themeMemphis: string;
-  /** 主题名：包豪斯。 */
+
   themeBauhaus: string;
-  /** 主题名：手册风。 */
+
   themeManual: string;
-  /** 音效开关的无障碍标签（读屏软件念作“复制音效，开关，开/关”）。 */
+
   soundLabel: string;
-  /** 可读链接开关的无障碍标签（读屏软件念作“可读链接，开关，开/关”）。 */
+
   readableLabel: string;
-  /** 可读链接开关的悬浮提示：说明会还原什么、又不会动什么。 */
+
   readableHint: string;
-  /** 主题区的悬浮提示：告诉用户双击可以预览反馈。 */
+
   themePreviewHint: string;
-  /** 复制按钮文案。 */
+
   copyButton: string;
-  /** 复制成功的状态提示。 */
+
   statusCopied: string;
-  /** 复制失败的状态提示。 */
+
   statusCopyFailed: string;
-  /** 初始化失败的状态提示。 */
+
   statusInitFailed: string;
-  /** 错误：受保护页面无法读取。 */
+
   errorProtectedPage: string;
-  /** 错误：环境不支持 Clipboard API。 */
+
   errorClipboardUnsupported: string;
-  /** 错误：写入剪贴板失败。 */
+
   errorClipboardWriteFailed: string;
-  /** 错误：保存设置失败，`{detail}` 为原始错误信息。 */
+
   errorSaveSettingsFailed: string;
-  /** 错误：链接格式非法，`{detail}` 为无效值。 */
+
   errorInvalidFormat: string;
 }
 
-/**
- * 各语言的完整文案表。
- *
- * 文案中的 `{name}` 会在 `t()` 调用时被同名参数替换。
- */
 const MESSAGES: Record<Locale, Messages> = {
   "zh-CN": {
     appName: "复制 Markdown 链接",
@@ -307,30 +251,12 @@ const MESSAGES: Record<Locale, Messages> = {
   },
 };
 
-/** `Messages` 的键类型，供 `data-i18n` 等场景约束取值。 */
 export type MessageKey = keyof Messages;
 
-/**
- * 全部文案键的清单。
- *
- * 以简体中文为基准生成，可用于遍历校验各语言是否齐全，或做开发期断言。
- *
- * @example
- * MESSAGE_KEYS.every((key) => Boolean(t("ko", key))); // => true
- */
 export const MESSAGE_KEYS = Object.keys(
   MESSAGES[DEFAULT_LOCALE],
 ) as MessageKey[];
 
-/**
- * 判断一个值是否为受支持的界面语言。
- *
- * @param value - 待校验的值，通常来自 `chrome.storage` 或语言下拉框。
- * @returns 是合法语言标识时返回 `true`，否则返回 `false`。
- * @example
- * isLocale("ja"); // => true
- * isLocale("fr"); // => false
- */
 export function isLocale(value: unknown): value is Locale {
   return (
     typeof value === "string" &&
@@ -338,17 +264,6 @@ export function isLocale(value: unknown): value is Locale {
   );
 }
 
-/**
- * 判断一个值是否为合法的文案键。
- *
- * 用于校验 HTML 上的 `data-i18n` 属性，避免拼错键名后静默显示空白。
- *
- * @param value - 待校验的值，通常来自 DOM 的 `dataset`。
- * @returns 是合法文案键时返回 `true`，否则返回 `false`。
- * @example
- * isMessageKey("copyButton"); // => true
- * isMessageKey("copyBtn"); // => false
- */
 export function isMessageKey(value: unknown): value is MessageKey {
   return (
     typeof value === "string" &&
@@ -356,22 +271,6 @@ export function isMessageKey(value: unknown): value is MessageKey {
   );
 }
 
-/**
- * 根据浏览器界面语言猜一个受支持的界面语言。
- *
- * 用在“从未选过语言”的首次安装场景：让日韩英用户第一次打开弹窗就是母语，
- * 而不是从简体中文开始再自己找地球图标。匹配只看主语言标签，
- * 繁体中文按地区（台湾 / 香港 / 澳门）或 `Hant` 标记单独识别。
- *
- * @param language - 浏览器语言标签，通常来自 `chrome.i18n.getUILanguage()`
- *   或 `navigator.language`，形如 `zh-CN`、`zh_Hant_TW`、`ja-JP`。
- * @returns 匹配到的界面语言；无法识别或为空时回退到 `DEFAULT_LOCALE`。
- * @example
- * detectLocale("ja-JP");    // => "ja"
- * detectLocale("zh-HK");    // => "zh-TW"
- * detectLocale("fr-FR");    // => "zh-CN"
- * detectLocale(undefined);  // => "zh-CN"
- */
 export function detectLocale(language: string | undefined | null): Locale {
   // 统一成小写、连字符写法，兼容 `zh_Hans_CN` 这类下划线标签。
   const tag = (language ?? "").trim().toLowerCase().replace(/_/g, "-");
@@ -394,18 +293,6 @@ export function detectLocale(language: string | undefined | null): Locale {
   }
 }
 
-/**
- * 取指定语言下的文案，并替换其中的 `{name}` 占位符。
- *
- * @param locale - 目标界面语言。
- * @param key - 文案键。
- * @param vars - 占位符参数，例如 `{ format: "url" }`。
- * @returns 替换完成的文案；未提供的占位符会原样保留，便于排查漏传参数。
- * @example
- * t("en", "copyButton"); // => "Copy link"
- * t("ja", "errorInvalidFormat", { detail: "url" });
- * // => "無効なリンク形式です：url"
- */
 export function t(
   locale: Locale,
   key: MessageKey,

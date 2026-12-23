@@ -19,8 +19,7 @@ describe("DEFAULT_SETTINGS", () => {
   });
 
   it("各字段均为原始值，可直接写入 chrome.storage", () => {
-    // 字符串（前缀、后缀、格式、语言、主题）与布尔（音效）都是
-    // `chrome.storage` 能原样序列化的类型，没有嵌套对象或函数。
+    // 只有字符串与布尔，chrome.storage 能原样序列化，没有嵌套对象或函数。
     expect(
       Object.values(DEFAULT_SETTINGS).every(
         (value) => typeof value === "string" || typeof value === "boolean",

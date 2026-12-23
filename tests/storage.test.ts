@@ -5,26 +5,16 @@ import { DEFAULT_LOCALE } from "@/domain/i18n";
 import { DEFAULT_SETTINGS, type Settings } from "@/domain/settings";
 import { storage } from "@/services/storage";
 
-/**
- * 桩对象可配置项。
- */
 interface StorageStubOptions {
-  /** 存储里已有的内容，默认空对象（等价于全新安装）。 */
   stored?: Settings | Record<string, unknown>;
-  /** 浏览器界面语言，默认简体中文。 */
+
   uiLanguage?: string;
-  /** 传入后 `get` 直接抛出该错误。 */
+
   getError?: Error;
-  /** 传入后 `set` 直接抛出该错误。 */
+
   setError?: Error;
 }
 
-/**
- * 用最小桩替代 `chrome.storage.local` 与 `chrome.i18n`。
- *
- * @param options - 存储内容、浏览器语言与模拟的失败场景。
- * @returns 两个 spy，便于断言调用次数与参数。
- */
 function stubStorage(options: StorageStubOptions = {}): {
   get: ReturnType<typeof vi.fn>;
   set: ReturnType<typeof vi.fn>;

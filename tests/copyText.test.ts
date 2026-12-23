@@ -1,26 +1,14 @@
-/**
- * @fileoverview 复制文本组装的测试。
- *
- * 这段逻辑以前埋在 `PopupApp.handleCopy()` 里，只能靠真实浏览器点一遍才知道
- * 对不对。抽成纯函数后，这里把「格式 × 可读开关 × 前后缀」的组合穷举一遍：
- * 1. 前后缀包在最外层，不会跑到标题里；
- * 2. 可读开关只切换 URL 的写法，其余部分一个字符都不该变；
- * 3. 五种格式都能在这个函数里正常出结果。
- */
-
 import { describe, expect, it } from "vitest";
 
 import { composeCopyText } from "@/domain/copyText";
 import type { LinkFormatType } from "@/domain/linkFormat";
 import { linkFormats } from "@/domain/linkFormat";
 
-/** 带编码文字的页面，用来观察可读开关的效果。 */
 const page = {
   title: "示例",
   url: "https://example.com/wiki/%E4%B8%AD%E6%96%87",
 };
 
-/** 一份干净的默认设置：markdown、无前后缀、开启可读。 */
 const base = {
   linkFormat: "markdown" as LinkFormatType,
   prefix: "",

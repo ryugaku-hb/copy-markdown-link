@@ -1,12 +1,3 @@
-/**
- * @fileoverview 链接可读化的测试。
- *
- * 这个功能的核心承诺是「只还原文字，不碰符号」，所以用例分成三组：
- * 1. 该还原的确实还原了（汉字、日文、韩文、重音字母）；
- * 2. 不该还原的一个字符都没动（空格、加号、斜杠、等号、`&`）；
- * 3. 坏输入不闯祸（截断的编码、非法序列、超长链接）。
- */
-
 import { describe, expect, it } from "vitest";
 
 import { toReadableUrl } from "@/domain/urlReadable";

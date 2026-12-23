@@ -5,12 +5,10 @@ import { describe, expect, it } from "vitest";
 
 import { CHROME_LOCALES, DEFAULT_LOCALE } from "@/domain/i18n";
 
-/** `src/public` 的绝对路径：manifest 与 `_locales` 都在这里。 */
 const publicDir = fileURLToPath(new URL("../src/public", import.meta.url));
-/** `src` 的绝对路径，用于校验 manifest 里引用的页面文件确实存在。 */
+
 const srcDir = fileURLToPath(new URL("../src", import.meta.url));
 
-/** manifest.json 中本测试关心的字段。 */
 interface Manifest {
   manifest_version: number;
   name: string;
@@ -30,29 +28,12 @@ interface Manifest {
   };
 }
 
-/** 单个语言包 `messages.json` 的结构。 */
 type MessagesFile = Record<string, { message: string }>;
 
-/**
- * 读取并解析 JSON 文件。
- *
- * @param file - 文件绝对路径。
- * @returns 解析结果。
- */
 function readJson<T>(file: string): T {
   return JSON.parse(readFileSync(file, "utf-8")) as T;
 }
 
-/**
- * 递归收集 manifest 里出现的所有 `__MSG_key__` 占位符名字。
- *
- * 递归而非只查 name/description，是为了将来把快捷键、右键菜单等文案也本地化时，
- * 测试不需要跟着改。
- *
- * @param value - 任意 JSON 值。
- * @param acc - 累积结果，递归时复用。
- * @returns 占位符名字集合。
- */
 function collectMessageKeys(
   value: unknown,
   acc: Set<string> = new Set(),
@@ -76,15 +57,6 @@ function collectMessageKeys(
 
 const manifest = readJson<Manifest>(join(publicDir, "manifest.json"));
 
-/**
- * 从 `elements.ts` 里抽出弹窗依赖的全部 DOM id。
- *
- * 直接解析源码而不是手写一份清单，是为了让「HTML 的 id」与「TS 查询的 id」
- * 只有一处事实来源：改错 id 时这条测试会红，而不是等加载扩展才白屏。
- * 先剥掉块注释，避免把 JSDoc 里的 `@example` 当成真实查询。
- *
- * @returns `getEl("...")` 与 `getEl<T>("...")` 两种写法里的 id，按出现顺序。
- */
 function readElementIds(): string[] {
   const source = readFileSync(join(srcDir, "popup/ui/elements.ts"), "utf-8")
     // 只去块注释：行注释里不会出现完整的 getEl(...) 调用。
@@ -94,38 +66,16 @@ function readElementIds(): string[] {
   );
 }
 
-/**
- * 源 manifest 里的固定占位版本。
- *
- * `manifest.json` 无法写注释，所以用这个约定的假版本表明「这里不参与发布」：
- * 真正下发的版本由 `vite.config.ts` 的 `injectManifestVersion` 在构建时
- * 从 `package.json` 读出来覆盖。改版本请用 `npm version patch|minor|major`，
- * 不要动这个占位值。
- */
 const PLACEHOLDER_VERSION = "0.0.0";
 
-/**
- * 构建产物里的 manifest，仅在跑过 `npm run build` 后存在（`dist` 不进版本库）。
- *
- * 依赖它的断言在 CI 里之所以有效，是因为 `ci.yml` 把构建排在测试之前；
- * 本地跑 `npm test` 时若有残留的旧 `dist/`，也只会拿旧版本号对比，不会误报通过
- * （版本号对不上就失败）。
- */
 const distManifestPath = fileURLToPath(
   new URL("../dist/manifest.json", import.meta.url),
 );
 
-/** `_locales` 下的语言目录名，如 `zh_CN`。 */
 const localeDirs = readdirSync(join(publicDir, "_locales")).filter((name) =>
   statSync(join(publicDir, "_locales", name)).isDirectory(),
 );
 
-/**
- * 读取某个语言的 `messages.json`。
- *
- * @param dir - `_locales` 下的目录名。
- * @returns 该语言的文案表。
- */
 function readMessages(dir: string): MessagesFile {
   return readJson<MessagesFile>(
     join(publicDir, "_locales", dir, "messages.json"),
@@ -276,11 +226,11 @@ describe("图标与弹窗入口", () => {
       "utf-8",
     );
 
-    // 清单为空说明正则没匹配上（elements.ts 的写法变了），比逐个 id 缺失更难排查。
+    // 清单为空说明正则没匹配上（elements.ts 写法变了），比缺某个 id 更难排查。
     expect(ids.length).toBeGreaterThan(0);
     expect(ids).toEqual([...new Set(ids)]);
 
-    // 缺任何一个 id，弹窗都会在模块加载阶段抛错并白屏，因此这里必须全量核对。
+    // 缺任何一个 id 都会在模块加载时白屏，必须全量核对。
     const missing = ids.filter((id) => !html.includes(`id="${id}"`));
     expect(missing).toEqual([]);
   });

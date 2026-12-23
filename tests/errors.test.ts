@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { AppError, localizeError } from "@/domain/errors";
 import { LOCALE_NAMES, t } from "@/domain/i18n";
 
-/** 全部错误码，与 `ErrorCode` 保持一致。 */
 const CODES = [
   "protected_page",
   "clipboard_unsupported",
@@ -12,7 +11,6 @@ const CODES = [
   "invalid_link_format",
 ] as const;
 
-/** 需要替换 `detail` 占位符的错误码（其余几条文案里没有占位符）。 */
 const DETAILED_CODES = ["save_settings_failed", "invalid_link_format"];
 
 describe("AppError", () => {

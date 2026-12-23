@@ -3,11 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "@/domain/errors";
 import { copyText } from "@/services/clipboard";
 
-/**
- * 用桩替代 `navigator.clipboard`。
- *
- * @param writeText - 自定义的写入实现，传 `null` 表示环境不支持 Clipboard API。
- */
 function stubClipboard(
   writeText: ((text: string) => Promise<void>) | null,
 ): ReturnType<typeof vi.fn> | null {

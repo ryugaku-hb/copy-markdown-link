@@ -2,12 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { ThemeId } from "@/domain/theme";
 
-/** 一次发声的记录：有音高的记波形与频率，噪声的记带通中心频率。 */
 type Played =
   | { kind: "pitch"; type: string; frequency: number }
   | { kind: "noise"; center: number };
 
-/** 假的 AudioParam：只要存住值，不做曲线计算。 */
 class FakeParam {
   value = 0;
   setValueAtTime(value: number): this {
@@ -19,18 +17,12 @@ class FakeParam {
   }
 }
 
-/** 所有假节点共用的连线方法：音效层不关心连接细节，能链式调用即可。 */
 class FakeNode {
   connect(): this {
     return this;
   }
 }
 
-/**
- * 装一个假 AudioContext，并把每次 `start()` 的波形、频率或带通中心记下来。
- *
- * @returns 记录数组，测试结束时用来断言“响了几声、分别是什么”。
- */
 function installAudio(): Played[] {
   const played: Played[] = [];
 
@@ -39,7 +31,7 @@ function installAudio(): Played[] {
     currentTime = 0;
     sampleRate = 44100;
     destination = {};
-    /** 最近创建的那个带通滤波器，噪声源 start 时从这里读中心频率。 */
+
     lastFilter: { frequency: FakeParam } | null = null;
 
     createOscillator(): FakeNode & {
@@ -116,16 +108,6 @@ function installAudio(): Played[] {
   return played;
 }
 
-/**
- * 重置模块缓存后重新加载音效层，再播放指定主题。
- *
- * 每个用例都要重来一遍：音频上下文是模块级单例，不清缓存的话
- * 第二个用例拿到的还是上一个假实例，记录不到新声音。
- *
- * @param theme - 要播放的主题。
- * @param enabled - 播放前把音效开关设成什么，默认开启。
- * @returns 这次发声的记录。
- */
 async function playOf(theme: ThemeId, enabled = true): Promise<Played[]> {
   const played = installAudio();
   vi.resetModules();
@@ -135,12 +117,6 @@ async function playOf(theme: ThemeId, enabled = true): Promise<Played[]> {
   return played;
 }
 
-/**
- * 重置模块缓存后播放一次失败音。
- *
- * @param enabled - 播放前把音效开关设成什么，默认开启。
- * @returns 这次发声的记录。
- */
 async function failureOf(enabled = true): Promise<Played[]> {
   const played = installAudio();
   vi.resetModules();
@@ -243,9 +219,7 @@ describe("主题音效", () => {
         n.kind === "pitch" ? `${n.type}:${n.frequency}` : `noise:${n.center}`,
       );
 
-    // 包豪斯是 sine 190 / 150 / square 1568，失败音是 triangle 196 / 155。
-    // 只差几个赫兹但波形不同，听觉上是“闷响”与“压印”的差别；
-    // 这条断言防的是将来有人把两边调成同一个音。
+    // 波形不同（sine + square vs triangle），防的是两边被调成同一个音。
     expect(keys(failure).some((key) => keys(bauhaus).includes(key))).toBe(
       false,
     );

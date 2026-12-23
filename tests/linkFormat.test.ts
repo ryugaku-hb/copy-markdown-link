@@ -6,7 +6,6 @@ import {
   linkFormats,
 } from "@/domain/linkFormat";
 
-/** 常规页面信息，用于大多数格式用例。 */
 const page = { title: "Example", url: "https://example.com" };
 
 describe("linkFormats.generate", () => {

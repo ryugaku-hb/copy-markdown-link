@@ -8,9 +8,7 @@
   </head>
 
   <body>
-    <!-- 主卡片容器 -->
     <div class="card">
-      <!-- 标题区域：标题行右侧放语言按钮，副标题独占整行避免被挤断 -->
       <div class="header">
         <div class="title-row">
           <h1 class="app-title" data-i18n="appName">复制 Markdown 链接</h1>
@@ -25,8 +23,6 @@
               data-i18n-aria-label="languageLabel"
               class="locale-btn"
             >
-              <!-- 线框地球 + 当前语言短码：短码由 ui/localize.ts 随语言写入，
-                   用 SVG 而非 🌐，避免 emoji 在各系统上换一副长相 -->
               <svg
                 class="locale-icon"
                 viewBox="0 0 24 24"
@@ -42,7 +38,6 @@
               <span id="localeCode" class="locale-code">中</span>
             </button>
 
-            <!-- 语言菜单：选项由 settingsForm.renderLocaleMenu 生成 -->
             <div
               id="localeMenu"
               role="radiogroup"
@@ -57,19 +52,12 @@
         </p>
       </div>
 
-      <!-- 链接格式选择区域 -->
       <div class="field field--format">
-        <!-- 标签与「可读链接」开关同行：这枚开关改的正是复制出去的地址 -->
         <div class="field-head">
-          <!-- 下拉框说明文本 -->
           <label for="format" class="field-label" data-i18n="formatLabel">
             链接格式
           </label>
 
-          <!-- 可读链接开关：把 %E4%B8%AD 还原成「中」，符号类编码一个都不动。
-               图标是「%」——它就是这个功能处理的符号；关掉时一道横线把它划断。
-               这里不能用斜杠：% 自己就带一条斜线，同向再压一条，16px 下会糊成一片，
-               横线才能和它正交、一眼看出「划掉了」 -->
           <button
             id="readableBtn"
             type="button"
@@ -93,13 +81,10 @@
           </button>
         </div>
 
-        <!-- 链接格式选择器（选项由 settingsForm.renderFormatOptions 按注册表生成） -->
         <select id="format" class="field-control"></select>
       </div>
 
-      <!-- 前缀与后缀并排：两个都是短文本（★、🔗 之类），竖排会白白多占一行高度 -->
       <div class="field-row">
-        <!-- 链接前缀 -->
         <div class="field">
           <label for="prefix" class="field-label" data-i18n="prefixLabel"
             >前缀（可选）</label
@@ -114,7 +99,6 @@
           />
         </div>
 
-        <!-- 链接后缀 -->
         <div class="field">
           <label for="suffix" class="field-label" data-i18n="suffixLabel"
             >后缀（可选）</label
@@ -130,15 +114,10 @@
         </div>
       </div>
 
-      <!-- 主题：六款外观，点一下立即应用并保存 -->
       <div class="field">
-        <!-- 标签与音效开关同处一行：开关管的正是下面这排主题的“回礼” -->
         <div class="field-head">
-          <!-- 没有对应的表单控件，用 span 而不是 label，避免点击标签时焦点乱跳 -->
           <span class="field-label" data-i18n="themeLabel">主题</span>
 
-          <!-- 音效开关：role=switch 让读屏软件念出“开/关”，
-               喇叭与斜杠两枚图形由 CSS 按 aria-checked 切换 -->
           <button
             id="soundBtn"
             type="button"
@@ -221,7 +200,6 @@
         </div>
       </div>
 
-      <!-- 复制按钮、状态提示与预览：三者放在同一组，用统一的 8px 间距，避免提示上下边距一大一小 -->
       <div class="copy-group">
         <button
           id="copyBtn"
@@ -232,7 +210,6 @@
           复制链接
         </button>
 
-        <!-- 状态提示：role=status + aria-live 让读屏软件播报复制结果 -->
         <div
           id="status"
           role="status"
@@ -241,12 +218,9 @@
           class="status hidden"
         ></div>
 
-        <!-- 复制内容预览 -->
         <div id="preview" class="preview hidden"></div>
       </div>
 
-      <!-- 版本号：文本由 ui/popupApp.ts 在启动时填入，取自构建期注入的版本；
-          外层容器负责复制后平滑收起 -->
       <div id="versionSlot" class="version-slot">
         <p id="version" class="version"></p>
       </div>

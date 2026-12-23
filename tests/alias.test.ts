@@ -1,11 +1,3 @@
-/**
- * 别名一致性测试。
- *
- * `@` 别名要同时被四处认识：vite.config.ts、vitest.config.ts（两者都从 alias.ts 取，
- * 结构上已经一致）以及两份 tsconfig 的 paths（JSON 不能 import，只能写字面量）。
- * 这里断言两份 tsconfig 与 alias.ts 里的定义完全一致，防止改一处忘另一处。
- */
-
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -17,18 +9,8 @@ import {
   tsconfigPaths,
 } from "../alias";
 
-/** 仓库根目录的绝对路径：本文件在 tests/ 下，往上一级就是根。 */
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
-/**
- * 去掉 JSONC 里的注释，好让 `JSON.parse` 能读。
- *
- * tsconfig 允许注释，标准 JSON 不允许；这里用一个逐字符扫描器，
- * 会跳过字符串内部的 `//`（比如路径里的双斜杠），避免误删。
- *
- * @param source - 带注释的 JSON 文本。
- * @returns 只含空白替换后的纯 JSON 文本。
- */
 function stripJsonComments(source: string): string {
   let out = "";
   let inString = false;
@@ -75,12 +57,6 @@ function stripJsonComments(source: string): string {
   return out;
 }
 
-/**
- * 读取一个 tsconfig 里的 `compilerOptions.paths`。
- *
- * @param fileName - 相对仓库根的文件名，如 `tsconfig.app.json`。
- * @returns paths 映射；该文件没写 paths 时返回 undefined。
- */
 function readPaths(fileName: string): Record<string, string[]> | undefined {
   const raw = readFileSync(new URL(`../${fileName}`, import.meta.url), "utf8");
   const config = JSON.parse(stripJsonComments(raw)) as {

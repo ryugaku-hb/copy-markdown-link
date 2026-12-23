@@ -1,11 +1,3 @@
-/**
- * @fileoverview 回车归属规则的测试。
- *
- * 规则只有一句「哪些控件自己会吃回车」，但它决定了弹窗里最常用的操作：
- * 焦点不在按钮上时按回车能不能复制。曾经「点过主题后回车失灵」就栽在这条链上，
- * 所以这里把每种容器都钉一遍。
- */
-
 import { describe, expect, it } from "vitest";
 
 import { isEnterHandledByControl } from "@/domain/keyboard";
