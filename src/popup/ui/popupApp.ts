@@ -305,14 +305,25 @@ export class PopupApp {
       const settings = settingsForm.readSettings();
 
       // 兜底保存：改动可能还没触发 change。
-      await storage.saveSettings(settings);
+      // 落盘只是副作用，失败不能连累复制，先记下警告，复制成功后再提示。
+      let saveWarning: string | undefined;
+      try {
+        await storage.saveSettings(settings);
+      } catch (error: unknown) {
+        saveWarning = localizeError(error, settings.locale);
+      }
 
       const page = await getCurrentPageInfo();
       const finalText = composeCopyText(settings, page);
 
       await copyText(finalText);
 
-      feedback.showStatus(t(settings.locale, "statusCopied"), "success");
+      if (saveWarning) {
+        // 复制已经完成，用警告替代成功文案；预览与动效仍然表示复制成功。
+        feedback.showStatus(saveWarning, "warning");
+      } else {
+        feedback.showStatus(t(settings.locale, "statusCopied"), "success");
+      }
       feedback.showPreview(finalText);
       playCopySuccess(elements.copyBtn);
     } catch (error: unknown) {
