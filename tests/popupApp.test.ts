@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// 默认主题的粒子要桩掉：jsdom 没有 canvas，confetti 会去取 2d 上下文。
+vi.mock("canvas-confetti", () => ({ default: vi.fn(() => Promise.resolve()) }));
+
+// elements.ts 在模块加载阶段就查 DOM，先铺一份带全部 id 的最小结构。
+const MARKUP = `
+  <div class="card">
+    <button id="localeBtn"></button>
+    <span id="localeCode"></span>
+    <div id="localeMenu"></div>
+    <select id="format"></select>
+    <button id="readableBtn"></button>
+    <input id="prefix" />
+    <input id="suffix" />
+    <div id="themePicker"></div>
+    <button id="soundBtn"></button>
+    <button id="copyBtn"></button>
+    <div id="status" class="status hidden"></div>
+    <div id="preview" class="preview hidden"></div>
+    <p id="version"></p>
+    <div id="versionSlot"></div>
+  </div>
+`;
+
+const COPY_TEXT = "[Example](https://example.com/)";
+
+const originalAnimate = Element.prototype.animate;
+
+const originalMatchMedia = window.matchMedia;
+
+let saveError: Error | null = null;
+
+let storageSet: ReturnType<typeof vi.fn>;
+
+let clipboardWrite: ReturnType<typeof vi.fn>;
+
+beforeEach(() => {
+  vi.resetModules();
+  saveError = null;
+
+  document.body.innerHTML = MARKUP;
+  document.documentElement.removeAttribute("data-theme");
+
+  window.matchMedia = (() => ({
+    matches: false,
+  })) as unknown as typeof window.matchMedia;
+
+  // jsdom 没有 Web Animations API，所有动画调用都换成空壳。
+  Element.prototype.animate = vi.fn(() => ({
+    cancel: vi.fn(),
+    addEventListener: vi.fn(),
+    finished: Promise.resolve(),
+  })) as unknown as Element["animate"];
+
+  storageSet = vi.fn(async () => {
+    if (saveError) throw saveError;
+  });
+  clipboardWrite = vi.fn(async () => {});
+
+  vi.stubGlobal("chrome", {
+    storage: {
+      local: { get: vi.fn(async () => ({})), set: storageSet },
+    },
+    i18n: { getUILanguage: () => "zh-CN" },
+    tabs: {
+      query: vi.fn(async () => [
+        { title: "Example", url: "https://example.com/" },
+      ]),
+    },
+  });
+  vi.stubGlobal("navigator", { clipboard: { writeText: clipboardWrite } });
+});
+
+afterEach(() => {
+  Element.prototype.animate = originalAnimate;
+  window.matchMedia = originalMatchMedia;
+  vi.unstubAllGlobals();
+  document.body.innerHTML = "";
+});
+
+async function startPopup(): Promise<void> {
+  const { PopupApp } = await import("@/popup/ui/popupApp");
+  await new PopupApp().init();
+}
+
+function el<T extends HTMLElement>(id: string): T {
+  return document.getElementById(id) as T;
+}
+
+describe("设置落盘与复制解耦", () => {
+  it("保存设置失败时仍然完成复制，并以警告提示", async () => {
+    saveError = new Error("quota exceeded");
+
+    await startPopup();
+    el<HTMLButtonElement>("copyBtn").click();
+
+    await vi.waitFor(() => {
+      expect(el("preview").textContent).toBe(COPY_TEXT);
+    });
+
+    // 复制本身照常完成：剪贴板写入了，预览也显示了复制内容。
+    expect(clipboardWrite).toHaveBeenCalledWith(COPY_TEXT);
+    expect(storageSet).toHaveBeenCalledTimes(1);
+
+    // 落盘失败只降级成警告，而不是「复制失败」。
+    expect(el("status").textContent).toBe("保存设置失败：quota exceeded");
+    expect(el("status").classList.contains("status-warning")).toBe(true);
+    expect(el<HTMLButtonElement>("copyBtn").disabled).toBe(false);
+  });
+
+  it("保存成功时状态仍是绿色成功文案", async () => {
+    await startPopup();
+    el<HTMLButtonElement>("copyBtn").click();
+
+    await vi.waitFor(() => {
+      expect(el("preview").textContent).toBe(COPY_TEXT);
+    });
+
+    expect(storageSet).toHaveBeenCalledTimes(1);
+    expect(el("status").textContent).toBe("已复制到剪贴板 ✓");
+    expect(el("status").classList.contains("status-success")).toBe(true);
+  });
+});
