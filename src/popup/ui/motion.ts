@@ -62,6 +62,11 @@ export function playIntro(): void {
   }
 }
 
+// 连点会重播同一组类名：先清掉上一轮的收尾定时器，避免它提前摘掉新一轮的类。
+let sweepTimer = 0;
+
+let celebrateTimer = 0;
+
 export function playCopySuccess(anchor: HTMLElement): void {
   // 先出声再判断 reduced-motion：少看动画不等于静音。
   playThemeSound(currentTheme());
@@ -83,12 +88,20 @@ export function playCopySuccess(anchor: HTMLElement): void {
   anchor.classList.remove("is-sweeping");
   void anchor.offsetWidth;
   anchor.classList.add("is-sweeping");
-  window.setTimeout(() => anchor.classList.remove("is-sweeping"), 620);
+  window.clearTimeout(sweepTimer);
+  sweepTimer = window.setTimeout(() => {
+    anchor.classList.remove("is-sweeping");
+    sweepTimer = 0;
+  }, 620);
 
   const card = anchor.closest<HTMLElement>(".card");
   if (card) {
     card.classList.add("is-celebrating");
-    window.setTimeout(() => card.classList.remove("is-celebrating"), 720);
+    window.clearTimeout(celebrateTimer);
+    celebrateTimer = window.setTimeout(() => {
+      card.classList.remove("is-celebrating");
+      celebrateTimer = 0;
+    }, 720);
   }
 
   playThemeEffect(currentTheme(), anchor);

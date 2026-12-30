@@ -1,5 +1,6 @@
 import type { ThemeId } from "../../domain/theme";
 import { animate, burst, EASE } from "./motionCore";
+import { typeOutStatus } from "./typingStatus";
 
 const DEFAULT_COLORS = ["#10b981", "#34d399", "#a7f3d0", "#fbbf24"];
 
@@ -63,59 +64,6 @@ function dispose(layer: HTMLElement, delay: number): void {
 
 function glyph(d: string, fill: string): string {
   return `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="${d}" fill="${fill}" stroke="#14161a" stroke-width="1.5" stroke-linejoin="miter" /></svg>`;
-}
-
-let typingTick = 0;
-let typingStop = 0;
-
-function typeOutStatus(anchor: HTMLElement): void {
-  const card = anchor.closest<HTMLElement>(".card");
-  const status = card?.querySelector<HTMLElement>(".status");
-  if (!status) return;
-
-  // 上一轮没打完又点击：先停旧定时器，否则两个定时器抢着写同一行。
-  window.clearInterval(typingTick);
-  window.clearTimeout(typingStop);
-
-  // 全文只取一次存 dataset：第二次点击时状态行可能只剩半句。
-  status.dataset.fxFull ??= (status.textContent ?? "").trim();
-  const full = status.dataset.fxFull;
-  if (!full) return;
-
-  // 状态行居中，逐字增长会让整行反复居中；先量整句宽度钉住打字区。
-  const ruler = document.createElement("span");
-  ruler.textContent = full;
-  ruler.style.cssText =
-    "position:absolute;visibility:hidden;white-space:pre;font:inherit;letter-spacing:inherit";
-  status.append(ruler);
-  const width = ruler.getBoundingClientRect().width;
-  ruler.remove();
-
-  const holder = document.createElement("span");
-  holder.className = "fx-typed";
-  holder.style.width = `${width.toFixed(1)}px`;
-
-  const typed = document.createElement("span");
-  const caret = document.createElement("span");
-  caret.className = "fx-caret";
-  holder.append(typed, caret);
-
-  status.textContent = "";
-  status.append(holder);
-
-  const step = Math.max(28, Math.min(52, 520 / full.length));
-  let index = 0;
-  typingTick = window.setInterval(() => {
-    index += 1;
-    typed.textContent = full.slice(0, index);
-    if (index < full.length) return;
-
-    window.clearInterval(typingTick);
-    typingStop = window.setTimeout(() => {
-      status.textContent = full;
-      delete status.dataset.fxFull;
-    }, 760);
-  }, step);
 }
 
 function scatterShapes(anchor: HTMLElement): void {

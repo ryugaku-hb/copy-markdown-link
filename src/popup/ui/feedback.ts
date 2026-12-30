@@ -1,4 +1,5 @@
 import { elements } from "./elements";
+import { stopStatusTyping } from "./typingStatus";
 
 type StatusType = keyof typeof STATUS_COLORS;
 
@@ -10,12 +11,15 @@ const STATUS_COLORS = {
 
 export const feedback = {
   showStatus(message: string, type: StatusType): void {
+    // 打字效果可能正打到一半或等着收笔，旧定时器会把这句新文案覆盖掉。
+    stopStatusTyping();
     elements.status.classList.remove("hidden", ...Object.values(STATUS_COLORS));
     elements.status.classList.add(STATUS_COLORS[type]);
     elements.status.textContent = message;
   },
 
   hideStatus(): void {
+    stopStatusTyping();
     elements.status.classList.add("hidden");
     elements.status.textContent = "";
   },
