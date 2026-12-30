@@ -89,7 +89,7 @@ function el<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
 }
 
-describe("设置落盘与复制解耦", () => {
+describe("复制与设置的主流程", () => {
   it("保存设置失败时仍然完成复制，并以警告提示", async () => {
     saveError = new Error("quota exceeded");
 
@@ -107,7 +107,60 @@ describe("设置落盘与复制解耦", () => {
     // 落盘失败只降级成警告，而不是「复制失败」。
     expect(el("status").textContent).toBe("保存设置失败：quota exceeded");
     expect(el("status").classList.contains("status-warning")).toBe(true);
-    expect(el<HTMLButtonElement>("copyBtn").disabled).toBe(false);
+    expect(
+      el<HTMLButtonElement>("copyBtn").getAttribute("aria-disabled"),
+    ).toBeNull();
+  });
+
+  it("复制期间与结束后焦点都留在复制按钮上", async () => {
+    let releaseSave!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      releaseSave = resolve;
+    });
+    storageSet.mockImplementation(() => pending);
+
+    await startPopup();
+
+    const copyBtn = el<HTMLButtonElement>("copyBtn");
+    expect(document.activeElement).toBe(copyBtn);
+
+    copyBtn.click();
+
+    // 忙碌标记落下，但焦点没有被原生 disabled 甩到 body。
+    expect(copyBtn.getAttribute("aria-disabled")).toBe("true");
+    expect(copyBtn.disabled).toBe(false);
+    expect(document.activeElement).toBe(copyBtn);
+
+    releaseSave();
+    await vi.waitFor(() => {
+      expect(el("preview").textContent).toBe(COPY_TEXT);
+    });
+
+    expect(copyBtn.getAttribute("aria-disabled")).toBeNull();
+    expect(document.activeElement).toBe(copyBtn);
+  });
+
+  it("从菜单选语言后焦点回到语言按钮", async () => {
+    await startPopup();
+
+    const localeBtn = el<HTMLButtonElement>("localeBtn");
+    localeBtn.click();
+
+    const radio = document.querySelector<HTMLInputElement>(
+      'input[name="locale"][value="en"]',
+    );
+    expect(radio).not.toBeNull();
+    radio!.focus();
+    radio!.checked = true;
+    radio!.dispatchEvent(new Event("change", { bubbles: true }));
+
+    // setLocale 会重建菜单项，焦点必须被交还，而不是掉到 body。
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(localeBtn);
+    });
+
+    expect(document.documentElement.lang).toBe("en");
+    expect(localeBtn.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("保存成功时状态仍是绿色成功文案", async () => {

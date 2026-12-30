@@ -34,11 +34,17 @@
   transform: scale(0.98);
 }
 
-.copy-btn:disabled {
+/* 忙碌时用 aria-disabled 标记，保住焦点；pointer-events 挡住悬停与重复点击。 */
+.copy-btn:disabled,
+.copy-btn[aria-disabled="true"] {
   opacity: 0.85;
   cursor: default;
   transform: none;
   box-shadow: none;
+}
+
+.copy-btn[aria-disabled="true"] {
+  pointer-events: none;
 }
 
 [data-kbd] .copy-btn:focus-visible {

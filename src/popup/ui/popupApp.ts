@@ -248,6 +248,9 @@ export class PopupApp {
         localizeError(error, settingsForm.getLocale()),
         "warning",
       );
+    } finally {
+      // setLocale 会重建菜单项，焦点此刻已掉到 body；交还给触发菜单的按钮。
+      elements.localeBtn.focus({ preventScroll: true });
     }
   }
 
@@ -296,7 +299,8 @@ export class PopupApp {
     // 防连点：重复触发会双写存储与剪贴板。
     if (this.busy) return;
     this.busy = true;
-    elements.copyBtn.disabled = true;
+    // 用 aria-disabled 而不是原生 disabled：原生禁用会把焦点甩到 body。
+    elements.copyBtn.setAttribute("aria-disabled", "true");
 
     // 有结果后收起版本号，动画交给 CSS 过渡。
     elements.versionSlot.classList.add("is-collapsed");
@@ -333,9 +337,9 @@ export class PopupApp {
       feedback.showPreview(localizeError(error, locale));
       playCopyFailure();
     } finally {
-      // 无论成败都解锁，失败后可以直接重试。
+      // 无论成败都解锁，失败后可以直接重试；焦点全程留在按钮上。
       this.busy = false;
-      elements.copyBtn.disabled = false;
+      elements.copyBtn.removeAttribute("aria-disabled");
     }
   }
 }
