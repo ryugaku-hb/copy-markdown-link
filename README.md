@@ -23,7 +23,7 @@
 - **首次安装自动匹配语言**：从没选过语言时，按浏览器界面语言（`chrome.i18n.getUILanguage()`）猜一个；扩展自身的名称与描述也用 Chrome 原生 `_locales` 本地化，`chrome://extensions` 列表和商店页跟着浏览器语言走。手动选过语言后完全以存储为准
 - **六款主题**：默认（浅色）、像素风、小票风、孟菲斯、包豪斯、手册风。弹窗里「主题」按三列排成两行，点一下立即换肤并保存；像素风是米黄纸底 + 点阵 + 直角墨线，小票风是纸白卡片 + 齿孔，孟菲斯是黑描边 + 黄粉撞色，包豪斯是原色块 + 直角硬投影，手册风是白纸蓝黄双色，全部由 CSS 画出，不加载外部字体或图片
 - **设置本地保存**：格式、前缀、后缀、界面语言、主题、音效开关与可读链接开关存在 `chrome.storage.local`，改动即写入，不上传任何数据
-- **版本号可见**：弹窗底部居中显示 `v1.1.9` 这样的当前版本（上方一条细分隔线），取自 `package.json`，构建时由 Vite `define` 编译成字面量（`src/public/manifest.json` 里的 `version` 固定写占位 `0.0.0`，发布版本只由构建注入，有测试拦截回填）；点过一次「复制链接」后，版本号先淡出（90ms）、再把占位高度收拢（160ms，延迟 60ms 起步），把空间让给状态与预览
+- **版本号可见**：弹窗底部居中显示 `v1.1.10` 这样的当前版本（上方一条细分隔线），取自 `package.json`，构建时由 Vite `define` 编译成字面量（`src/public/manifest.json` 里的 `version` 固定写占位 `0.0.0`，发布版本只由构建注入，有测试拦截回填）；点过一次「复制链接」后，版本号先淡出（90ms）、再把占位高度收拢（160ms，延迟 60ms 起步），把空间让给状态与预览
 - **键盘操作**：弹窗打开即把焦点放在「复制链接」上，按回车就能复制——焦点在别处（点过空白、刚关掉菜单）也照样生效；焦点环只在按过 `Tab` 之后才画（弹窗打开时的自动聚焦是脚本发起的，Chrome 会误判成键盘焦点，一进来就顶一圈高亮；鼠标点过之后就撤掉）。按 Esc 关掉弹窗，语言菜单展开时 Esc 只收菜单，再按一次才关窗。下拉框上的回车仍用于展开选项，输入法选词时的回车不会触发复制
 - **界面动效**：弹窗打开时各区块错峰入场；复制成功时按钮按下再回弹、扫过一道光（包豪斯与手册两款关掉了这道光，免得白色高光掠过黑版和白带），卡片亮起一圈绿光环，随后交给当前主题补上自己的那一下（见下条）；复制失败时整张卡片左右轻微抖动；语言菜单弹性展开并逐项浮现，切换语言时文案淡入淡出。编排全部基于浏览器原生 Web Animations API（`Element.animate`），不引入动画库；只有默认与像素两款主题的粒子用 3 kB 的 `canvas-confetti`。系统开启「减少动态效果」（`prefers-reduced-motion: reduce`）时跳过全部动画，**但不会连声音一起关掉**——那是视觉偏好，不是听觉偏好
 - **主题即行为**：复制成功的反馈跟着主题换。通用层只表达「被接收了」（按钮回弹、光扫、绿光环），「怎么庆祝」由主题决定：
@@ -118,38 +118,40 @@ npm run format:check
 发布由 `.github/workflows/release.yml` 自动完成，只需推一个 `v*` 标签：
 
 ```bash
-npm version 1.1.9 --no-git-tag-version   # 改版本号
-git commit -am "chore: 版本号升至 1.1.9"
-git tag -a v1.1.9 -m "v1.1.9"            # 附注标签，与历史标签保持一致
-git push && git push origin v1.1.9       # 推标签即触发发布
+npm version 1.1.10 --no-git-tag-version   # 改版本号
+git commit -am "chore: 版本号升至 1.1.10"
+git tag -a v1.1.10 -m "v1.1.10"            # 附注标签，与历史标签保持一致
+git push && git push origin v1.1.10       # 推标签即触发发布
 ```
 
 工作流会校验「tag 名」与 `package.json` 的 version 是否一致（不一致直接失败），再跑类型检查、代码检查与测试，最后构建、打包并把 zip 附到 Release。说明由 `scripts/release-notes.mjs` 按提交前缀归类生成：`feat:` → 新功能、`fix:` → 修复、`docs:` → 文档，依次类推，末尾附上一版本到本版本的完整对比链接。发布记录见仓库的 **Releases** 页面。
 
 ### 测试范围
 
-`tests/` 覆盖了 `domain` 与 `services` 两层，外加音效层的配方，浏览器能力（`chrome.*`、`AudioContext`）一律用 `vi.stubGlobal` 打桩；另有一组针对**构建产物结构**的静态断言：
+`tests/` 覆盖了 `domain` 与 `services` 两层，外加音效层的配方和弹窗 UI 的交互编排（jsdom），浏览器能力（`chrome.*`、`AudioContext`、`Element.animate`）一律用 `vi.stubGlobal` 打桩；另有一组针对**构建产物结构**的静态断言：
 
-| 测试文件              | 覆盖内容                                                                                                                           |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `linkFormat.test.ts`  | 5 种格式输出、Markdown/HTML 转义边界、`isLinkFormat` 含原型键                                                                      |
-| `i18n.test.ts`        | 5 语言文案完整性与占位符一致性、`t()` 插值、`detectLocale()` 探测、目录名映射                                                      |
-| `errors.test.ts`      | 5 个错误码 × 5 语言可翻译、无残留占位符、普通 Error 兜底                                                                           |
-| `storage.test.ts`     | 一次读取全部键、逐项校验回退、首装语言探测、读取失败兜底、写入失败抛错                                                             |
-| `currentPage.test.ts` | 标题压缩空白、空标题回退主机名、受保护页面抛错                                                                                     |
-| `clipboard.test.ts`   | 写入成功/被拒、缺少 Clipboard API、非字符串参数                                                                                    |
-| `settings.test.ts`    | 默认设置结构与取值（含音效默认开启）                                                                                               |
-| `sound.test.ts`       | 六款主题的音高 / 波形 / 噪声中心频率、失败音与成功音不撞车、开关关闭后静默                                                         |
-| `urlReadable.test.ts` | 汉字 / 日文 / 韩文 / 重音字母 / emoji 还原、符号类编码与 base64 签名不动、截断编码与非法序列不抛错                                 |
-| `theme.test.ts`       | 六款主题顺序、默认值、`isTheme` 对非法值与原型键的拒绝                                                                             |
-| `copyText.test.ts`    | 前后缀包在最外层、可读开关只改 URL、五种格式与格式层逐一对照、`%20` 保持编码                                                       |
-| `keyboard.test.ts`    | 回车归属：下拉框 / 多行输入 / 按钮 / 语言菜单让出，单行输入框与普通容器接住                                                        |
-| `manifest.test.ts`    | MV3、`__MSG__` 与 `_locales` 键对齐、`default_locale`、权限白名单、图标与入口、版本占位与构建注入、`elements.ts` 依赖的全部 DOM id |
-| `alias.test.ts`       | `alias.ts` 与两份 tsconfig 的 `paths` 一致，改别名忘了同步就变红                                                                   |
+| 测试文件                | 覆盖内容                                                                                                                           |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `linkFormat.test.ts`    | 5 种格式输出、Markdown/HTML 转义边界（含 `<` `>` `&`）、`isLinkFormat` 含原型键                                                    |
+| `i18n.test.ts`          | 5 语言文案完整性与占位符一致性、`t()` 插值、`detectLocale()` 探测（含 Hans/Hant 优先级）、目录名映射                               |
+| `errors.test.ts`        | 5 个错误码 × 5 语言可翻译、无残留占位符、普通 Error 兜底                                                                           |
+| `storage.test.ts`       | 一次读取全部键、逐项校验回退、首装语言探测、读取失败兜底、写入失败抛错                                                             |
+| `currentPage.test.ts`   | 标题压缩空白、Cc/Cf 与双向控制符过滤、组合 emoji 保留、空标题回退主机名、受保护页面抛错                                            |
+| `clipboard.test.ts`     | 写入成功/被拒、缺少 Clipboard API、非字符串参数                                                                                    |
+| `settings.test.ts`      | 默认设置结构与取值（含音效默认开启）                                                                                               |
+| `sound.test.ts`         | 六款主题的音高 / 波形 / 噪声中心频率、失败音与成功音不撞车、开关关闭后静默                                                         |
+| `urlReadable.test.ts`   | 汉字 / 日文 / 韩文 / 重音字母 / emoji（含 ZWJ 组合）还原、符号类编码与 base64 签名不动、截断编码与非法序列不抛错                   |
+| `theme.test.ts`         | 六款主题顺序、默认值、`isTheme` 对非法值与原型键的拒绝                                                                             |
+| `copyText.test.ts`      | 前后缀包在最外层、可读开关只改 URL、五种格式与格式层逐一对照、`%20` 保持编码                                                       |
+| `keyboard.test.ts`      | 回车归属：下拉框 / 多行输入 / 按钮 / 语言菜单让出，单行输入框与普通容器接住                                                        |
+| `popupFeedback.test.ts` | 小票主题逐字打印与收笔、旧定时器不覆盖新文案、连点复制的动画收尾互不掐断（jsdom）                                                  |
+| `popupApp.test.ts`      | 落盘失败不阻断复制、复制与切语言的焦点保持、主题单击即时应用与 Alt/Option 预览、关窗补存（jsdom）                                  |
+| `manifest.test.ts`      | MV3、`__MSG__` 与 `_locales` 键对齐、`default_locale`、权限白名单、图标与入口、版本占位与构建注入、`elements.ts` 依赖的全部 DOM id |
+| `alias.test.ts`         | `alias.ts` 与两份 tsconfig 的 `paths` 一致，改别名忘了同步就变红                                                                   |
 
 `manifest.test.ts` 直接读 `src/public/`，改 manifest 时最容易犯的三类错误——漏翻某个语言的键、多申请一个权限、图标或弹窗路径写错——都会在 CI 里直接变红，而不是等加载扩展时才发现。它还会从 `elements.ts` 里抽出全部 `getEl("...")` 的 id 逐个核对 `popup.html`：`elements` 在模块加载阶段就查询 DOM，id 写错会让弹窗直接白屏，这类错误现在也在 CI 阶段拦下。
 
-UI 层里能脱离浏览器验证的部分已经抽到 `domain/`：`copyText.ts`（复制内容的组装）与 `keyboard.ts`（回车的归属规则）都是纯函数，测试直接跑在 node 环境。剩下的 DOM 渲染、`:focus-visible` 样式匹配与真实点击行为没法在 node 里复现（jsdom 不排版、不算样式、也不模拟浏览器的默认焦点行为），仍靠手动加载扩展验证。
+UI 层里能脱离浏览器验证的部分已经抽到 `domain/`：`copyText.ts`（复制内容的组装）、`keyboard.ts`（回车的归属规则）都是纯函数，测试直接跑在 node 环境。弹窗的交互编排——复制主流程、焦点归还、主题与语言菜单、关窗补存——用 jsdom 跑在 `popupApp.test.ts` / `popupFeedback.test.ts` 里（文件级 `@vitest-environment jsdom`），计时器用假定时器推进。仍然只能手动加载扩展验证的是真实排版、样式与 Chrome 的默认焦点规则：jsdom 不算布局，也不还原浏览器在控件被禁用时的焦点行为。
 
 > **注意**：`npm run dev` 里的页面是普通网页环境，没有 `chrome.*` API，复制功能不可用，只能用来调弹窗的样式和布局。要测真实功能，请用下面的「加载未打包扩展」方式。
 
@@ -169,9 +171,11 @@ UI 层里能脱离浏览器验证的部分已经抽到 `domain/`：`copyText.ts`
 copy-markdown-link/
 ├── src/
 │   ├── domain/                  # 纯逻辑层：不碰 DOM / chrome API，可直接单测
+│   │   ├── copyText.ts          # 复制内容组装：前后缀 + 五种格式 + 可读链接开关
 │   │   ├── i18n.ts              # 五语言文案表、语言守卫与占位符插值
 │   │   ├── errors.ts            # AppError 错误码与按语言翻译
 │   │   ├── linkFormat.ts        # 链接格式注册表、转义规则、类型守卫
+│   │   ├── keyboard.ts          # 回车归属规则：哪些控件自己消费回车
 │   │   ├── settings.ts          # 设置结构与默认值
 │   │   ├── urlReadable.ts       # 把 URL 里的编码文字还原成可读形式（只动文字不动符号）
 │   │   ├── theme.ts             # 六款主题的标识、默认值与类型守卫
@@ -189,17 +193,19 @@ copy-markdown-link/
 │   │       ├── elements.ts      # 元素查询与缓存
 │   │       ├── localize.ts      # 把文案表写到 data-i18n / placeholder / aria-label / title
 │   │       ├── feedback.ts      # 状态提示 / 预览的显示与隐藏
+│   │       ├── focusRing.ts     # 只给键盘操作补焦点环，指针操作不亮
 │   │       ├── settingsForm.ts  # 语言、格式、前后缀、主题与两枚开关的渲染与回读
 │   │       ├── motion.ts        # 动效编排：入场、复制成功 / 失败、语言菜单
 │   │       ├── motionCore.ts    # 动效底座：缓动常量、重播保护、粒子爆发
 │   │       ├── themeEffects.ts  # 主题化反馈：逐字打印 / 几何撒片 / 网格填墨 / 标签带
+│   │       ├── typingStatus.ts  # 小票逐字打印的状态与计时器收尾
 │   │       ├── sound.ts         # 六款主题的音效、失败音与开关（WebAudio 现场合成）
 │   │       └── popupApp.ts      # 启动、切换语言与复制主流程编排
 │   └── public/
 │       ├── manifest.json        # 扩展清单（version 由构建从 package.json 注入）
 │       ├── _locales/            # Chrome 原生 i18n：五语言的名称 / 描述 / 按钮标题
 │       └── icons/               # 16 / 32 / 48 / 128 px 图标
-├── tests/                       # Vitest 单元测试（domain + services + manifest 结构）
+├── tests/                       # Vitest 单元测试（domain + services + 弹窗 UI + manifest 结构）
 │   ├── linkFormat.test.ts       # 格式输出与转义边界
 │   ├── i18n.test.ts             # 五语言文案完整性与语言探测
 │   ├── errors.test.ts           # 错误码 × 语言的翻译
@@ -210,6 +216,8 @@ copy-markdown-link/
 │   ├── sound.test.ts            # 六款音效配方、失败音与开关
 │   ├── urlReadable.test.ts      # 链接可读化：该还原的还原、符号一个不动、坏输入不闯祸
 │   ├── theme.test.ts            # 主题清单、默认值与类型守卫
+│   ├── popupFeedback.test.ts    # 小票逐字打印与连点动画收尾（jsdom）
+│   ├── popupApp.test.ts         # 复制主流程、焦点、主题与关窗补存（jsdom）
 │   ├── alias.test.ts            # 别名与 tsconfig paths 的一致性
 │   └── manifest.test.ts         # manifest 结构、_locales 对齐与权限白名单
 ├── dist/                        # 构建产物（已 gitignore）
