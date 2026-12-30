@@ -24,6 +24,27 @@ describe("linkFormats.generate", () => {
     ).toBe("[a\\\\b](https://example.com)");
   });
 
+  it("markdown：链接文字里的尖括号被转义，不会被当成内联 HTML", () => {
+    expect(
+      linkFormats.markdown.generate({ title: "a<b>c", url: page.url }),
+    ).toBe("[a\\<b\\>c](https://example.com)");
+  });
+
+  it("markdown：链接文字里的 & 被转义，不会被当成实体", () => {
+    expect(
+      linkFormats.markdown.generate({ title: "Tom & Jerry", url: page.url }),
+    ).toBe("[Tom \\& Jerry](https://example.com)");
+  });
+
+  it("markdownTitle：显示文本同样转义尖括号与 &，title 属性保持原样", () => {
+    expect(
+      linkFormats.markdownTitle.generate({
+        title: "a<b>&c",
+        url: page.url,
+      }),
+    ).toBe('[a\\<b\\>\\&c](https://example.com "a<b>&c")');
+  });
+
   it("markdown：URL 含括号时用 <...> 包裹", () => {
     expect(
       linkFormats.markdown.generate({

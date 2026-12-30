@@ -21,7 +21,8 @@ export interface LinkFormat {
 
 function escapeMarkdownText(text: string): string {
   // 字符类里的 `[` 无需转义，`\]` 必须转义，否则会提前闭合字符类。
-  return text.replace(/[\\[\]]/g, "\\$&");
+  // 尖括号会被当成内联 HTML、`&` 会被当成实体再解码一次，链接文字里一律转义。
+  return text.replace(/[\\[\]<>&]/g, "\\$&");
 }
 
 function formatMarkdownUrl(url: string): string {

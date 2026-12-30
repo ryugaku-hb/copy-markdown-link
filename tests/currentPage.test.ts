@@ -42,6 +42,62 @@ describe("getCurrentPageInfo", () => {
     });
   });
 
+  it("去掉标题里的零宽字符与双向控制符", async () => {
+    stubTabs([
+      {
+        title: "标题\u202Eevil\u200B",
+        url: "https://example.com/",
+      } as chrome.tabs.Tab,
+    ]);
+
+    await expect(getCurrentPageInfo()).resolves.toEqual({
+      title: "标题evil",
+      url: "https://example.com/",
+    });
+  });
+
+  it("保留组合 emoji 里的 ZWJ，标题不被拆分", async () => {
+    stubTabs([
+      {
+        title: "👨\u200D👩\u200D👧 家庭",
+        url: "https://example.com/",
+      } as chrome.tabs.Tab,
+    ]);
+
+    await expect(getCurrentPageInfo()).resolves.toEqual({
+      title: "👨\u200D👩\u200D👧 家庭",
+      url: "https://example.com/",
+    });
+  });
+
+  it("去掉标题里的控制字符", async () => {
+    stubTabs([
+      {
+        title: "A\u0000B\u0007C",
+        url: "https://example.com/",
+      } as chrome.tabs.Tab,
+    ]);
+
+    await expect(getCurrentPageInfo()).resolves.toEqual({
+      title: "ABC",
+      url: "https://example.com/",
+    });
+  });
+
+  it("标题只剩不可见字符时回退到主机名", async () => {
+    stubTabs([
+      {
+        title: "\u202E\u200B",
+        url: "https://example.com/a",
+      } as chrome.tabs.Tab,
+    ]);
+
+    await expect(getCurrentPageInfo()).resolves.toEqual({
+      title: "example.com",
+      url: "https://example.com/a",
+    });
+  });
+
   it("标题为空时回退到主机名", async () => {
     stubTabs([
       { title: "", url: "https://sub.example.com/a/b" } as chrome.tabs.Tab,
