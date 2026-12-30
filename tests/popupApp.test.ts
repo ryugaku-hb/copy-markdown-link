@@ -198,6 +198,41 @@ describe("复制与设置的主流程", () => {
     }
   });
 
+  it("关窗前把防抖中的输入和待应用主题一起落盘", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await startPopup();
+
+      const prefix = el<HTMLInputElement>("prefix");
+      prefix.value = "> ";
+      prefix.dispatchEvent(new Event("input", { bubbles: true }));
+
+      document
+        .querySelector<HTMLButtonElement>('[data-theme-value="memphis"]')
+        ?.click();
+
+      // 防抖与主题判定窗口都还没到，此时不该写存储。
+      expect(storageSet).not.toHaveBeenCalled();
+
+      window.dispatchEvent(new Event("pagehide"));
+      await vi.advanceTimersByTimeAsync(0);
+
+      // 待应用主题先落地，前缀与主题在同一次写入里。
+      expect(document.documentElement.dataset.theme).toBe("memphis");
+      expect(storageSet).toHaveBeenCalledTimes(1);
+      expect(storageSet.mock.calls[0][0]).toMatchObject({
+        prefix: "> ",
+        theme: "memphis",
+      });
+
+      // 两个计时器都已取消，不会再补写第二次。
+      await vi.advanceTimersByTimeAsync(500);
+      expect(storageSet).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("保存成功时状态仍是绿色成功文案", async () => {
     await startPopup();
     el<HTMLButtonElement>("copyBtn").click();

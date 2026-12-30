@@ -44,6 +44,8 @@ export class PopupApp {
 
   private themeTimer: number | undefined;
 
+  private pendingTheme: ThemeId | undefined;
+
   async init(): Promise<void> {
     // 先填版本号：即使随后读存储失败也能显示。
     elements.version.textContent = `v${APP_VERSION}`;
@@ -126,6 +128,13 @@ export class PopupApp {
         this.scheduleSettingSave();
       });
     }
+
+    // 弹窗关闭没有可靠的卸载回调：两个事件都挂上，把防抖中的改动尽力落盘。
+    const flush = () => this.flushPendingSettings();
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") flush();
+    });
 
     // 双击只预演主题反馈，不复制、不写设置（双击的第一下 click 会被这里取消）。
     elements.themePicker.addEventListener("dblclick", (event) => {
@@ -281,17 +290,49 @@ export class PopupApp {
 
   private scheduleThemeApply(theme: ThemeId): void {
     this.cancelThemeApply();
+    this.pendingTheme = theme;
     this.themeTimer = window.setTimeout(() => {
       this.themeTimer = undefined;
-      settingsForm.setTheme(theme);
-      void this.handleSettingChange();
+      if (this.applyPendingTheme() !== undefined) {
+        void this.handleSettingChange();
+      }
     }, THEME_COMMIT_DELAY);
   }
 
+  /** 把待应用的主题落到界面，返回实际应用的主题（没有则 undefined）。 */
+  private applyPendingTheme(): ThemeId | undefined {
+    const theme = this.pendingTheme;
+    if (theme === undefined) return undefined;
+
+    this.pendingTheme = undefined;
+    settingsForm.setTheme(theme);
+    return theme;
+  }
+
   private cancelThemeApply(): void {
+    this.pendingTheme = undefined;
     if (this.themeTimer === undefined) return;
     window.clearTimeout(this.themeTimer);
     this.themeTimer = undefined;
+  }
+
+  /**
+   * 弹窗关闭时浏览器不保证跑完异步任务：把还在防抖窗口里的输入与主题
+   * 补上并立即发起一次保存，尽最大努力落盘。
+   */
+  private flushPendingSettings(): void {
+    const hadPendingSave = this.saveTimer !== undefined;
+
+    if (this.themeTimer !== undefined) {
+      window.clearTimeout(this.themeTimer);
+      this.themeTimer = undefined;
+    }
+    const appliedTheme = this.applyPendingTheme();
+    this.cancelSettingSave();
+
+    if (appliedTheme !== undefined || hadPendingSave) {
+      void this.handleSettingChange();
+    }
   }
 
   private async handleSettingChange(): Promise<void> {
