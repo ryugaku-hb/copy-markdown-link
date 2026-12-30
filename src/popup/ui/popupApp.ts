@@ -3,6 +3,7 @@ import { localizeError } from "@/domain/errors";
 import type { Locale } from "@/domain/i18n";
 import { isLocale, t } from "@/domain/i18n";
 import { isEnterHandledByControl } from "@/domain/keyboard";
+import type { ThemeId } from "@/domain/theme";
 import { isTheme } from "@/domain/theme";
 import { APP_VERSION } from "@/domain/version";
 import { copyText } from "@/services/clipboard";
@@ -31,12 +32,17 @@ function keepFocusOnMouseDown(el: HTMLElement): void {
   });
 }
 
+// 双击的第一下也会触发 click，留一个判定窗口再落主题；窗口内收到 dblclick 就取消。
+const THEME_COMMIT_DELAY = 250;
+
 export class PopupApp {
   private menuOpen = false;
 
   private busy = false;
 
   private saveTimer: number | undefined;
+
+  private themeTimer: number | undefined;
 
   async init(): Promise<void> {
     // 先填版本号：即使随后读存储失败也能显示。
@@ -121,7 +127,7 @@ export class PopupApp {
       });
     }
 
-    // 双击只预演主题反馈，不复制、不写设置（双击必然先触发两次 click）。
+    // 双击只预演主题反馈，不复制、不写设置（双击的第一下 click 会被这里取消）。
     elements.themePicker.addEventListener("dblclick", (event) => {
       const target = event.target instanceof Element ? event.target : null;
       const chip = target?.closest<HTMLButtonElement>("[data-theme-value]");
@@ -129,6 +135,7 @@ export class PopupApp {
 
       if (!isTheme(theme)) return;
 
+      this.cancelThemeApply();
       playThemePreview(theme, elements.copyBtn);
     });
 
@@ -146,11 +153,15 @@ export class PopupApp {
       const chip = target?.closest<HTMLButtonElement>("[data-theme-value]");
       const theme = chip?.dataset.themeValue;
 
-      // 点空白或当前主题直接忽略，免得白写一次存储。
-      if (!isTheme(theme) || theme === settingsForm.getTheme()) return;
+      if (!isTheme(theme)) return;
 
-      settingsForm.setTheme(theme);
-      void this.handleSettingChange();
+      // 点回当前主题：撤掉还没落地的切换，免得稍后又跳过去。
+      if (theme === settingsForm.getTheme()) {
+        this.cancelThemeApply();
+        return;
+      }
+
+      this.scheduleThemeApply(theme);
     });
 
     document.addEventListener("click", (event) => {
@@ -266,6 +277,21 @@ export class PopupApp {
     if (this.saveTimer === undefined) return;
     window.clearTimeout(this.saveTimer);
     this.saveTimer = undefined;
+  }
+
+  private scheduleThemeApply(theme: ThemeId): void {
+    this.cancelThemeApply();
+    this.themeTimer = window.setTimeout(() => {
+      this.themeTimer = undefined;
+      settingsForm.setTheme(theme);
+      void this.handleSettingChange();
+    }, THEME_COMMIT_DELAY);
+  }
+
+  private cancelThemeApply(): void {
+    if (this.themeTimer === undefined) return;
+    window.clearTimeout(this.themeTimer);
+    this.themeTimer = undefined;
   }
 
   private async handleSettingChange(): Promise<void> {

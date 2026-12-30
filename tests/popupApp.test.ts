@@ -14,7 +14,10 @@ const MARKUP = `
     <button id="readableBtn"></button>
     <input id="prefix" />
     <input id="suffix" />
-    <div id="themePicker"></div>
+    <div id="themePicker">
+      <button type="button" data-theme-value="default"></button>
+      <button type="button" data-theme-value="memphis"></button>
+    </div>
     <button id="soundBtn"></button>
     <button id="copyBtn"></button>
     <div id="status" class="status hidden"></div>
@@ -161,6 +164,38 @@ describe("复制与设置的主流程", () => {
 
     expect(document.documentElement.lang).toBe("en");
     expect(localeBtn.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("快速双击主题只预演反馈，不切换也不保存", async () => {
+    // 落主题有 250ms 判定窗口，用假定时器精确推进。
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await startPopup();
+
+      const chip = document.querySelector<HTMLButtonElement>(
+        '[data-theme-value="memphis"]',
+      );
+      expect(chip).not.toBeNull();
+
+      // 真实双击：两次 click 加一次 dblclick。
+      chip!.click();
+      chip!.click();
+      chip!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+
+      await vi.advanceTimersByTimeAsync(300);
+
+      expect(document.documentElement.dataset.theme).toBe("default");
+      expect(storageSet).not.toHaveBeenCalled();
+
+      // 单击：判定窗口结束后才应用并落盘。
+      chip!.click();
+      await vi.advanceTimersByTimeAsync(300);
+
+      expect(document.documentElement.dataset.theme).toBe("memphis");
+      expect(storageSet).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("保存成功时状态仍是绿色成功文案", async () => {
