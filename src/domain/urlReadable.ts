@@ -5,7 +5,8 @@ function isReadable(text: string): boolean {
     if ((char.codePointAt(0) ?? 0) < 0x80) return false;
   }
   // \p{C} 覆盖控制、格式（含零宽）、私用、代理与未分配码点。
-  if (/\p{C}/u.test(text)) return false;
+  // 例外：ZWJ / ZWNJ 是组合 emoji（👨‍👩‍👧）与波斯语等正字法的一部分，按可读处理。
+  if (/(?![\u200C\u200D])\p{C}/u.test(text)) return false;
   if (/\s/u.test(text)) return false;
   return true;
 }

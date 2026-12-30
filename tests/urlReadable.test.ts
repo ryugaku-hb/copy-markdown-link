@@ -37,6 +37,14 @@ describe("toReadableUrl 还原文字", () => {
       "https://example.com/a?e=🎉",
     );
   });
+
+  it("组合 emoji 里的 ZWJ 一并还原，不会只还原一半", () => {
+    expect(
+      toReadableUrl(
+        "https://example.com/a?e=%F0%9F%91%A8%E2%80%8D%F0%9F%91%A9%E2%80%8D%F0%9F%91%A7",
+      ),
+    ).toBe("https://example.com/a?e=👨‍👩‍👧");
+  });
 });
 
 describe("toReadableUrl 不碰符号", () => {
