@@ -81,6 +81,12 @@ describe("detectLocale()", () => {
     expect(detectLocale("zh-Hans-CN")).toBe("zh-CN");
   });
 
+  it("脚本标记压过地区：Hans 的港/澳仍是简体，Hant 的大陆仍是繁體", () => {
+    expect(detectLocale("zh-Hans-HK")).toBe("zh-CN");
+    expect(detectLocale("zh-Hans-MO")).toBe("zh-CN");
+    expect(detectLocale("zh-Hant-CN")).toBe("zh-TW");
+  });
+
   it("无法识别时回退到默认语言", () => {
     expect(detectLocale("fr-FR")).toBe(DEFAULT_LOCALE);
     expect(detectLocale("")).toBe(DEFAULT_LOCALE);

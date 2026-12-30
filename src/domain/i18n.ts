@@ -280,8 +280,11 @@ export function detectLocale(language: string | undefined | null): Locale {
 
   switch (primary) {
     case "zh":
-      // 台湾、香港、澳门以及显式声明 Hant 的标签都归到繁體中文。
-      return /hant|tw|hk|mo/.test(tag) ? "zh-TW" : "zh-CN";
+      // 显式脚本优先：Hans 一律简体（即便地区是 HK/MO），Hant 一律繁體。
+      if (tag.includes("hant")) return "zh-TW";
+      if (tag.includes("hans")) return "zh-CN";
+      // 没有脚本时按地区判断：台湾、香港、澳门归到繁體中文。
+      return /tw|hk|mo/.test(tag) ? "zh-TW" : "zh-CN";
     case "ja":
       return "ja";
     case "ko":
