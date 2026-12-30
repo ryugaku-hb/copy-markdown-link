@@ -261,7 +261,8 @@
   --color-error: #e0344f;
   --color-warning: #d9a219;
 
-  --shadow-card: 7px 7px 0 #ffd84d;
+  /* 黄色硬投影只留 4px：孟菲斯的味道还在，但不会在弹窗边缘压出一整条亮黄。 */
+  --shadow-card: 4px 4px 0 #ffd84d;
   --shadow-menu: 6px 6px 0 #14161a;
 }
 
