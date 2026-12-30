@@ -166,39 +166,41 @@ describe("复制与设置的主流程", () => {
     expect(localeBtn.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("快速双击主题只预演反馈，不切换也不保存", async () => {
-    // 落主题有 250ms 判定窗口，用假定时器精确推进。
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    try {
-      await startPopup();
+  it("单击主题立即应用并落盘", async () => {
+    await startPopup();
 
-      const chip = document.querySelector<HTMLButtonElement>(
-        '[data-theme-value="memphis"]',
-      );
-      expect(chip).not.toBeNull();
+    const chip = document.querySelector<HTMLButtonElement>(
+      '[data-theme-value="memphis"]',
+    );
+    expect(chip).not.toBeNull();
 
-      // 真实双击：两次 click 加一次 dblclick。
-      chip!.click();
-      chip!.click();
-      chip!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    chip!.click();
 
-      await vi.advanceTimersByTimeAsync(300);
-
-      expect(document.documentElement.dataset.theme).toBe("default");
-      expect(storageSet).not.toHaveBeenCalled();
-
-      // 单击：判定窗口结束后才应用并落盘。
-      chip!.click();
-      await vi.advanceTimersByTimeAsync(300);
-
-      expect(document.documentElement.dataset.theme).toBe("memphis");
+    // 没有判定窗口：同一拍就挂上主题。
+    expect(document.documentElement.dataset.theme).toBe("memphis");
+    await vi.waitFor(() => {
       expect(storageSet).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.useRealTimers();
-    }
+    });
+    expect(storageSet.mock.calls[0][0]).toMatchObject({ theme: "memphis" });
   });
 
-  it("关窗前把防抖中的输入和待应用主题一起落盘", async () => {
+  it("Alt/Option + 单击只预演反馈，不切换也不保存", async () => {
+    await startPopup();
+
+    const chip = document.querySelector<HTMLButtonElement>(
+      '[data-theme-value="memphis"]',
+    );
+    expect(chip).not.toBeNull();
+
+    chip!.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, altKey: true }),
+    );
+
+    expect(document.documentElement.dataset.theme).toBe("default");
+    expect(storageSet).not.toHaveBeenCalled();
+  });
+
+  it("关窗前把防抖中的输入落盘", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       await startPopup();
@@ -207,25 +209,16 @@ describe("复制与设置的主流程", () => {
       prefix.value = "> ";
       prefix.dispatchEvent(new Event("input", { bubbles: true }));
 
-      document
-        .querySelector<HTMLButtonElement>('[data-theme-value="memphis"]')
-        ?.click();
-
-      // 防抖与主题判定窗口都还没到，此时不该写存储。
+      // 防抖还没到，此时不该写存储。
       expect(storageSet).not.toHaveBeenCalled();
 
       window.dispatchEvent(new Event("pagehide"));
       await vi.advanceTimersByTimeAsync(0);
 
-      // 待应用主题先落地，前缀与主题在同一次写入里。
-      expect(document.documentElement.dataset.theme).toBe("memphis");
       expect(storageSet).toHaveBeenCalledTimes(1);
-      expect(storageSet.mock.calls[0][0]).toMatchObject({
-        prefix: "> ",
-        theme: "memphis",
-      });
+      expect(storageSet.mock.calls[0][0]).toMatchObject({ prefix: "> " });
 
-      // 两个计时器都已取消，不会再补写第二次。
+      // 计时器已取消，不会再补写第二次。
       await vi.advanceTimersByTimeAsync(500);
       expect(storageSet).toHaveBeenCalledTimes(1);
     } finally {

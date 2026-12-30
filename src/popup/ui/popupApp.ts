@@ -3,7 +3,6 @@ import { localizeError } from "@/domain/errors";
 import type { Locale } from "@/domain/i18n";
 import { isLocale, t } from "@/domain/i18n";
 import { isEnterHandledByControl } from "@/domain/keyboard";
-import type { ThemeId } from "@/domain/theme";
 import { isTheme } from "@/domain/theme";
 import { APP_VERSION } from "@/domain/version";
 import { copyText } from "@/services/clipboard";
@@ -32,19 +31,12 @@ function keepFocusOnMouseDown(el: HTMLElement): void {
   });
 }
 
-// 双击的第一下也会触发 click，留一个判定窗口再落主题；窗口内收到 dblclick 就取消。
-const THEME_COMMIT_DELAY = 250;
-
 export class PopupApp {
   private menuOpen = false;
 
   private busy = false;
 
   private saveTimer: number | undefined;
-
-  private themeTimer: number | undefined;
-
-  private pendingTheme: ThemeId | undefined;
 
   async init(): Promise<void> {
     // 先填版本号：即使随后读存储失败也能显示。
@@ -136,18 +128,6 @@ export class PopupApp {
       if (document.visibilityState === "hidden") flush();
     });
 
-    // 双击只预演主题反馈，不复制、不写设置（双击的第一下 click 会被这里取消）。
-    elements.themePicker.addEventListener("dblclick", (event) => {
-      const target = event.target instanceof Element ? event.target : null;
-      const chip = target?.closest<HTMLButtonElement>("[data-theme-value]");
-      const theme = chip?.dataset.themeValue;
-
-      if (!isTheme(theme)) return;
-
-      this.cancelThemeApply();
-      playThemePreview(theme, elements.copyBtn);
-    });
-
     elements.soundBtn.addEventListener("click", () => {
       this.handleSoundToggle();
     });
@@ -164,13 +144,17 @@ export class PopupApp {
 
       if (!isTheme(theme)) return;
 
-      // 点回当前主题：撤掉还没落地的切换，免得稍后又跳过去。
-      if (theme === settingsForm.getTheme()) {
-        this.cancelThemeApply();
+      // Alt/Option + 单击只预演反馈，不切主题、不写设置，也不给单击加延迟。
+      if (event.altKey) {
+        playThemePreview(theme, elements.copyBtn);
         return;
       }
 
-      this.scheduleThemeApply(theme);
+      // 点当前主题直接忽略，免得白写一次存储。
+      if (theme === settingsForm.getTheme()) return;
+
+      settingsForm.setTheme(theme);
+      void this.handleSettingChange();
     });
 
     document.addEventListener("click", (event) => {
@@ -288,51 +272,15 @@ export class PopupApp {
     this.saveTimer = undefined;
   }
 
-  private scheduleThemeApply(theme: ThemeId): void {
-    this.cancelThemeApply();
-    this.pendingTheme = theme;
-    this.themeTimer = window.setTimeout(() => {
-      this.themeTimer = undefined;
-      if (this.applyPendingTheme() !== undefined) {
-        void this.handleSettingChange();
-      }
-    }, THEME_COMMIT_DELAY);
-  }
-
-  /** 把待应用的主题落到界面，返回实际应用的主题（没有则 undefined）。 */
-  private applyPendingTheme(): ThemeId | undefined {
-    const theme = this.pendingTheme;
-    if (theme === undefined) return undefined;
-
-    this.pendingTheme = undefined;
-    settingsForm.setTheme(theme);
-    return theme;
-  }
-
-  private cancelThemeApply(): void {
-    this.pendingTheme = undefined;
-    if (this.themeTimer === undefined) return;
-    window.clearTimeout(this.themeTimer);
-    this.themeTimer = undefined;
-  }
-
   /**
-   * 弹窗关闭时浏览器不保证跑完异步任务：把还在防抖窗口里的输入与主题
+   * 弹窗关闭时浏览器不保证跑完异步任务：把还在防抖窗口里的输入
    * 补上并立即发起一次保存，尽最大努力落盘。
    */
   private flushPendingSettings(): void {
-    const hadPendingSave = this.saveTimer !== undefined;
+    if (this.saveTimer === undefined) return;
 
-    if (this.themeTimer !== undefined) {
-      window.clearTimeout(this.themeTimer);
-      this.themeTimer = undefined;
-    }
-    const appliedTheme = this.applyPendingTheme();
     this.cancelSettingSave();
-
-    if (appliedTheme !== undefined || hadPendingSave) {
-      void this.handleSettingChange();
-    }
+    void this.handleSettingChange();
   }
 
   private async handleSettingChange(): Promise<void> {

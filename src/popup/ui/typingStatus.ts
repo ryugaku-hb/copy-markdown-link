@@ -23,13 +23,13 @@ export function typeOutStatus(anchor: HTMLElement): void {
   const status = card?.querySelector<HTMLElement>(".status");
   if (!status) return;
 
-  // 同一行还在打字时沿用原句：连点复制或双击预览会读到只剩半句的状态行。
+  // 同一行还在打字时沿用原句：连点复制或主题预览会读到只剩半句的状态行。
   const full =
     typingStatus === status && typingFull !== ""
       ? typingFull
       : (status.textContent ?? "").trim();
 
-  // 状态行为空（例如刚开窗双击预览）就没有可打的内容，也不能留下任何状态。
+  // 状态行为空（例如刚开窗预览主题）就没有可打的内容，也不能留下任何状态。
   if (!full) return;
 
   // 上一轮没打完又重新触发：先停旧计时器，避免两个定时器抢着写同一行。

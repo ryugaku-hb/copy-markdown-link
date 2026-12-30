@@ -105,7 +105,7 @@ const MESSAGES: Record<Locale, Messages> = {
     readableLabel: "可读链接",
     readableHint:
       "链接里的文字（中文、日文、韩文、表情）都会变成 %E4%B8%AD 这种样子。开着复制出原文，关掉保留编码；空格和 & 不变，链接照样能打开。",
-    themePreviewHint: "双击任意主题，预览它的复制反馈",
+    themePreviewHint: "Alt/Option + 单击主题，预览它的复制反馈",
     copyButton: "复制链接",
     statusCopied: "已复制到剪贴板 ✓",
     statusCopyFailed: "复制失败，请重试！",
@@ -137,7 +137,7 @@ const MESSAGES: Record<Locale, Messages> = {
     readableLabel: "可讀連結",
     readableHint:
       "連結裡的文字（中文、日文、韓文、表情）都會變成 %E4%B8%AD 這種樣子。開著複製出原文，關掉保留編碼；空格和 & 不變，連結照樣能開啟。",
-    themePreviewHint: "雙擊任一主題，預覽它的複製回饋",
+    themePreviewHint: "Alt/Option + 點擊任一主題，預覽它的複製回饋",
     copyButton: "複製連結",
     statusCopied: "已複製到剪貼簿 ✓",
     statusCopyFailed: "複製失敗，請再試一次！",
@@ -169,7 +169,7 @@ const MESSAGES: Record<Locale, Messages> = {
     readableLabel: "Readable links",
     readableHint:
       "Any non-ASCII text in a link — Chinese, Japanese, Korean, emoji — turns into codes like %E4%B8%AD. On: copy the original. Off: keep the codes. Spaces and & never change, so the link still opens.",
-    themePreviewHint: "Double-click a theme to preview its copy feedback",
+    themePreviewHint: "Alt/Option-click a theme to preview its copy feedback",
     copyButton: "Copy link",
     statusCopied: "Copied to clipboard ✓",
     statusCopyFailed: "Copy failed, please try again!",
@@ -203,7 +203,7 @@ const MESSAGES: Record<Locale, Messages> = {
     readableLabel: "リンクを読みやすく",
     readableHint:
       "リンク内の文字（中国語・日本語・韓国語・絵文字）は %E4%B8%AD のような符号になります。オンで原文、オフで符号のままコピー。空白や & は変わらないのでリンクは開けます。",
-    themePreviewHint: "テーマをダブルクリックするとコピー時の演出を試せます",
+    themePreviewHint: "Alt/Option + クリックでコピー時の演出をプレビュー",
     copyButton: "リンクをコピー",
     statusCopied: "クリップボードにコピーしました ✓",
     statusCopyFailed: "コピーに失敗しました。もう一度お試しください。",
@@ -237,7 +237,7 @@ const MESSAGES: Record<Locale, Messages> = {
     readableLabel: "읽기 쉬운 링크",
     readableHint:
       "링크 속 문자(중국어·일본어·한국어·이모지)는 %E4%B8%AD 같은 코드로 바뀝니다. 켜면 원문, 끄면 코드 그대로 복사합니다. 공백과 & 는 바뀌지 않아 링크는 그대로 열립니다.",
-    themePreviewHint: "테마를 더블클릭하면 복사 효과를 미리 볼 수 있습니다",
+    themePreviewHint: "Alt/Option + 클릭으로 복사 효과 미리보기",
     copyButton: "링크 복사",
     statusCopied: "클립보드에 복사되었습니다 ✓",
     statusCopyFailed: "복사에 실패했습니다. 다시 시도해 주세요!",
