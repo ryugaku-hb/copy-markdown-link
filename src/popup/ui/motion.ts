@@ -3,11 +3,24 @@ import { animate, EASE, prefersReducedMotion } from "./motionCore";
 import { playFailureSound, playThemeSound } from "./sound";
 import { playThemeEffect } from "./themeEffects";
 
+/**
+ * 读取当前生效的主题。
+ *
+ * 以 `<html data-theme>` 为准而不是 settingsForm 的状态：动效模块只关心
+ * 「屏幕上现在是什么主题」，预览时也可能与已保存的主题不同。
+ *
+ * @returns 合法的主题；属性缺失或非法时回退默认主题。
+ */
 function currentTheme(): ThemeId {
   const value = document.documentElement.dataset.theme;
   return isTheme(value) ? value : DEFAULT_THEME;
 }
 
+/**
+ * 弹窗入场：卡片整体先出现，各区块与语言按钮错峰跟进。
+ *
+ * @remarks 尊重 reduced-motion，直接跳过动画。
+ */
 export function playIntro(): void {
   if (prefersReducedMotion()) return;
 
@@ -67,6 +80,14 @@ let sweepTimer = 0;
 
 let celebrateTimer = 0;
 
+/**
+ * 复制成功的完整反馈：音效、按钮回弹、扫光、卡片庆祝与主题专属效果。
+ *
+ * 音效先于 reduced-motion 判断——少看动画不等于静音。
+ * 收尾定时器在重播前会被清掉，连点复制不会互相掐断动画。
+ *
+ * @param anchor 触发复制的按钮，用作缩放、扫光与粒子爆发的锚点。
+ */
 export function playCopySuccess(anchor: HTMLElement): void {
   // 先出声再判断 reduced-motion：少看动画不等于静音。
   playThemeSound(currentTheme());
@@ -107,6 +128,12 @@ export function playCopySuccess(anchor: HTMLElement): void {
   playThemeEffect(currentTheme(), anchor);
 }
 
+/**
+ * 主题预览：只播放指定主题的反馈，不改变当前主题。
+ *
+ * @param theme 要预演的主题。
+ * @param anchor 反馈锚点，通常是按钮本身。
+ */
 export function playThemePreview(theme: ThemeId, anchor: HTMLElement): void {
   playThemeSound(theme);
 
@@ -115,6 +142,11 @@ export function playThemePreview(theme: ThemeId, anchor: HTMLElement): void {
   playThemeEffect(theme, anchor);
 }
 
+/**
+ * 复制失败的反馈：失败音 + 卡片左右轻抖。
+ *
+ * @remarks 失败音不受 reduced-motion 影响，用户需要明确的听觉信号。
+ */
 export function playCopyFailure(): void {
   // 失败也出声：听觉不受 reduced-motion 影响。
   playFailureSound();
@@ -137,6 +169,11 @@ export function playCopyFailure(): void {
   );
 }
 
+/**
+ * 语言菜单展开：面板下坠回弹，菜单项自左依次滑入。
+ *
+ * @param menu 语言菜单容器。
+ */
 export function playMenuOpen(menu: HTMLElement): void {
   if (prefersReducedMotion()) return;
 
@@ -168,6 +205,15 @@ export function playMenuOpen(menu: HTMLElement): void {
   });
 }
 
+/**
+ * 语言菜单收起：等淡出动画结束后再切到隐藏态。
+ *
+ * 用 `finish` 而不是 `cancel` 收尾：动画若被打断，不应把菜单强行塞回隐藏态，
+ * 否则会与「重新打开」的动画抢状态。reduced-motion 下直接回调。
+ *
+ * @param menu 语言菜单容器。
+ * @param onHidden 动画结束（或跳过动画）后执行，通常是加 `.hidden`。
+ */
 export function playMenuClose(menu: HTMLElement, onHidden: () => void): void {
   if (prefersReducedMotion()) {
     onHidden();
@@ -195,6 +241,11 @@ export function playMenuClose(menu: HTMLElement, onHidden: () => void): void {
   );
 }
 
+/**
+ * 切换语言后让所有静态文案轻微淡入，制造「整页刷新」的观感。
+ *
+ * @remarks 节点较多，用 6ms 的递增延迟形成从左到右的波纹。
+ */
 export function playLocaleSwap(): void {
   if (prefersReducedMotion()) return;
 

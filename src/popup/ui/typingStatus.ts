@@ -1,5 +1,9 @@
-// 小票主题：把状态行那句话逐字打出来。
-// 整句与计时器都放在模块状态里：状态行随时会被 showStatus / hideStatus 换成别的内容。
+/**
+ * 小票主题的逐字打印控制器。
+ *
+ * 整句与两个计时器都放在模块状态里，因为状态行随时会被 showStatus / hideStatus
+ * 换成别的内容，收尾逻辑必须先停掉上一轮，否则旧定时器会把新文案覆盖回旧句。
+ */
 
 let typingStatus: HTMLElement | null = null;
 
@@ -9,6 +13,11 @@ let typingTick = 0;
 
 let typingStop = 0;
 
+/**
+ * 立即停止逐字打印并清空状态，可重复调用。
+ *
+ * 状态行当前是半句还是完整句都不影响：调用方负责随后写入新内容。
+ */
 export function stopStatusTyping(): void {
   window.clearInterval(typingTick);
   window.clearTimeout(typingStop);
@@ -18,6 +27,14 @@ export function stopStatusTyping(): void {
   typingFull = "";
 }
 
+/**
+ * 在状态行上把当前文案逐字打印出来（仅小票主题使用）。
+ *
+ * 同一行若仍在打字，沿用本轮完整句而不是 DOM 里只剩半句的文本；
+ * 状态行为空时直接返回，避免把空串写进打字区。
+ *
+ * @param anchor 主题容器内的任意元素，用于定位同卡片的状态行。
+ */
 export function typeOutStatus(anchor: HTMLElement): void {
   const card = anchor.closest<HTMLElement>(".card");
   const status = card?.querySelector<HTMLElement>(".status");

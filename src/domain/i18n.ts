@@ -1,7 +1,10 @@
+/** 支持的界面语言；同时用作存储值与 `_locales` 目录的映射键。 */
 export type Locale = "zh-CN" | "zh-TW" | "en" | "ja" | "ko";
 
+/** 探测失败或文案缺失时的兜底语言。 */
 export const DEFAULT_LOCALE: Locale = "zh-CN";
 
+/** 语言选择菜单里显示的全称。 */
 export const LOCALE_NAMES: Record<Locale, string> = {
   "zh-CN": "简体中文",
   "zh-TW": "繁體中文",
@@ -10,6 +13,7 @@ export const LOCALE_NAMES: Record<Locale, string> = {
   ko: "한국어",
 };
 
+/** 语言按钮上显示的单字/短标签，空间只够放一两个字。 */
 export const LOCALE_SHORT_NAMES: Record<Locale, string> = {
   "zh-CN": "中",
   "zh-TW": "繁",
@@ -18,6 +22,7 @@ export const LOCALE_SHORT_NAMES: Record<Locale, string> = {
   ko: "한",
 };
 
+/** 界面语言到 Chrome 扩展 `_locales` 目录名的映射（下划线而非连字符）。 */
 export const CHROME_LOCALES: Record<Locale, string> = {
   "zh-CN": "zh_CN",
   "zh-TW": "zh_TW",
@@ -26,6 +31,12 @@ export const CHROME_LOCALES: Record<Locale, string> = {
   ko: "ko",
 };
 
+/**
+ * 一份完整的界面文案。
+ *
+ * 接口字段必须与五种语言的表保持同步——少一个键 TypeScript 就会报错，
+ * 多出的键则会被 `MESSAGE_KEYS` 与 `manifest.test.ts` 的一致性检查发现。
+ */
 export interface Messages {
   appName: string;
 
@@ -84,6 +95,7 @@ export interface Messages {
   errorInvalidFormat: string;
 }
 
+/** 全部界面文案的表；`{name}` 是运行时插值占位符。 */
 const MESSAGES: Record<Locale, Messages> = {
   "zh-CN": {
     appName: "复制 Markdown 链接",
@@ -251,12 +263,20 @@ const MESSAGES: Record<Locale, Messages> = {
   },
 };
 
+/** 文案键的类型，即 {@link Messages} 的字段名。 */
 export type MessageKey = keyof Messages;
 
+/** 全部文案键，供测试遍历校验五种语言的完整性。 */
 export const MESSAGE_KEYS = Object.keys(
   MESSAGES[DEFAULT_LOCALE],
 ) as MessageKey[];
 
+/**
+ * 运行时守卫：确认任意输入是受支持的语言。
+ *
+ * @param value 通常来自存储或 `detectLocale` 之外的来源。
+ * @returns 类型谓词，为 `true` 时 `value` 可安全用于索引文案表。
+ */
 export function isLocale(value: unknown): value is Locale {
   return (
     typeof value === "string" &&
@@ -264,6 +284,12 @@ export function isLocale(value: unknown): value is Locale {
   );
 }
 
+/**
+ * 运行时守卫：确认字符串是已知文案键，防止 `data-i18n` 写错时静默失败。
+ *
+ * @param value 待校验的值。
+ * @returns 类型谓词，为 `true` 时 `value` 可用于 {@link t}。
+ */
 export function isMessageKey(value: unknown): value is MessageKey {
   return (
     typeof value === "string" &&
@@ -271,6 +297,15 @@ export function isMessageKey(value: unknown): value is MessageKey {
   );
 }
 
+/**
+ * 把 BCP 47 语言标签映射到支持的界面语言。
+ *
+ * 中文最容易出错，规则是「显式脚本优先于地区」：`zh-Hans-HK` 判为简体，
+ * `zh-Hant-CN` 判为繁體；只有没写脚本时才按地区（TW/HK/MO）兜底。
+ *
+ * @param language 浏览器或 `chrome.i18n` 给出的语言标签，可为空。
+ * @returns 受支持的语言；无法识别时返回 {@link DEFAULT_LOCALE}。
+ */
 export function detectLocale(language: string | undefined | null): Locale {
   // 统一成小写、连字符写法，兼容 `zh_Hans_CN` 这类下划线标签。
   const tag = (language ?? "").trim().toLowerCase().replace(/_/g, "-");
@@ -296,6 +331,17 @@ export function detectLocale(language: string | undefined | null): Locale {
   }
 }
 
+/**
+ * 取指定语言下的文案，并替换 `{name}` 占位符。
+ *
+ * 未提供的占位符保持原样输出，便于在测试里发现漏传参数，
+ * 而不是渲染出 `undefined`。
+ *
+ * @param locale 目标界面语言。
+ * @param key 文案键。
+ * @param vars 占位符取值；缺省时直接返回原文。
+ * @returns 可直接写入 DOM 的文本。
+ */
 export function t(
   locale: Locale,
   key: MessageKey,

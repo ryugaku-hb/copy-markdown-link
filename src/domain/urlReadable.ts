@@ -1,3 +1,12 @@
+/**
+ * 判断一段已解码的文字是否值得替换回 URL。
+ *
+ * 只接受「纯文字」：含 ASCII、空白或控制/格式字符的段落保持编码，
+ * 因为 `%20`、`%2F`、`%26` 这类符号一旦还原就会改变 URL 语义。
+ *
+ * @param text 已 `decodeURIComponent` 的字符。
+ * @returns 可以安全替换回 URL 时为 `true`。
+ */
 function isReadable(text: string): boolean {
   if (text === "") return false;
   // 出现一个 ASCII 字符就说明编码里混了符号，整段放弃（也避开 no-control-regex）。
@@ -11,6 +20,12 @@ function isReadable(text: string): boolean {
   return true;
 }
 
+/**
+ * 根据 UTF-8 首字节推算整个字符占用的字节数。
+ *
+ * @param byte 首字节的数值。
+ * @returns 1–4 表示合法长度，`0` 表示非法首字节（`%XX` 应原样保留）。
+ */
 function utf8Length(byte: number): number {
   if (byte < 0x80) return 1;
   if (byte >= 0xf0) return byte <= 0xf7 ? 4 : 0;
@@ -19,6 +34,15 @@ function utf8Length(byte: number): number {
   return 0;
 }
 
+/**
+ * 解码一段连续的 `%XX` 序列，按字符粒度决定是否还原。
+ *
+ * 逐字符处理而非整段 `decodeURIComponent`，是为了让「汉字相邻 %20」这类
+ * 混合内容只还原文字部分、保留符号编码。
+ *
+ * @param run 形如 `%E4%B8%AD%E6%96%87` 的连续编码段。
+ * @returns 还原后的文本；不可读或损坏的部分保持原样。
+ */
 function decodeRun(run: string): string {
   let out = "";
   let index = 0;
@@ -52,6 +76,15 @@ function decodeRun(run: string): string {
   return out;
 }
 
+/**
+ * 把 URL 中的百分号编码按「能读就还原」的规则转成可读形式。
+ *
+ * 仅改动文字：符号、空格、结构性字符保持编码，保证还原后的链接仍然有效；
+ * 非法或截断的编码序列原样保留，坏链接也不会中断复制。
+ *
+ * @param url 原始 URL。
+ * @returns 还原后的 URL，可能出现非 ASCII 字符。
+ */
 export function toReadableUrl(url: string): string {
   // 匹配连续编码段，被普通字符隔开就断开。
   return url.replace(/(?:%[0-9A-Fa-f]{2})+/g, decodeRun);

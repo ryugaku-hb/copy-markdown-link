@@ -23,6 +23,14 @@ import {
 import { settingsForm } from "./settingsForm";
 import { playThemeSound, setSoundEnabled } from "./sound";
 
+/**
+ * 阻止鼠标按下时把焦点从当前控件移走。
+ *
+ * 主题块与几枚开关都是用按钮模拟的控件，点完还要继续用键盘操作时，
+ * 默认的聚焦行为会把焦点丢给被点元素或 body。
+ *
+ * @param el 需要保留焦点的容器或控件。
+ */
 function keepFocusOnMouseDown(el: HTMLElement): void {
   el.addEventListener("mousedown", (event) => {
     // 只挡主键，别牵连右键菜单与中键新标签页。
@@ -31,13 +39,28 @@ function keepFocusOnMouseDown(el: HTMLElement): void {
   });
 }
 
+/**
+ * 弹窗的启动与交互编排。
+ *
+ * 负责把存储、表单、反馈与动效串起来：启动时回填状态并绑定事件，
+ * 之后每次复制/设置变更都按「读状态 → 执行 → 反馈」的顺序推进。
+ * 具体渲染与副作用分别交给 settingsForm、feedback、motion 等模块。
+ */
 export class PopupApp {
+  /** 语言菜单是否展开；Esc、点击外部与选择语言都依赖它做分支。 */
   private menuOpen = false;
 
+  /** 复制进行中标记，防止连点造成重复写剪贴板与存储。 */
   private busy = false;
 
+  /** 输入防抖计时器；`undefined` 表示没有待落盘的改动。 */
   private saveTimer: number | undefined;
 
+  /**
+   * 初始化：回填设置、绑定事件、播放入场动画并放置焦点。
+   *
+   * 早期失败（如存储不可读）时不清空界面，而是在状态行提示并展示原因。
+   */
   async init(): Promise<void> {
     // 先填版本号：即使随后读存储失败也能显示。
     elements.version.textContent = `v${APP_VERSION}`;
@@ -78,6 +101,7 @@ export class PopupApp {
     }
   }
 
+  /** 绑定全部事件：复制、语言菜单、设置项、主题、快捷键与关窗补存。 */
   private bindEvents(): void {
     elements.copyBtn.addEventListener("click", () => {
       void this.handleCopy();
@@ -196,6 +220,12 @@ export class PopupApp {
     });
   }
 
+  /**
+   * 判断回车是否应交给焦点控件自己处理。
+   *
+   * @param target 键盘事件的原始目标。
+   * @returns `true` 表示不要把它当作复制快捷键。
+   */
   private consumesEnter(target: EventTarget | null): boolean {
     if (!(target instanceof Element)) return false;
 
@@ -205,6 +235,11 @@ export class PopupApp {
     );
   }
 
+  /**
+   * 展开或收起语言菜单。
+   *
+   * @param open 目标状态，缺省为切换；状态未变化时直接返回，避免重放动画。
+   */
   private toggleLocaleMenu(open: boolean = !this.menuOpen): void {
     // 状态没变就返回，否则点击外部/按 Esc 会反复重放收起动画。
     if (open === this.menuOpen) return;
@@ -225,6 +260,11 @@ export class PopupApp {
     });
   }
 
+  /**
+   * 处理语言菜单里选中的语言。
+   *
+   * @param event 菜单容器上的 `change` 事件。
+   */
   private async handleLocaleMenuChange(event: Event): Promise<void> {
     const target = event.target;
     if (!(target instanceof HTMLInputElement)) return;
@@ -236,6 +276,14 @@ export class PopupApp {
     await this.handleLocaleChange(locale);
   }
 
+  /**
+   * 切换界面语言：重绘文案、写入存储，并把焦点还给语言按钮。
+   *
+   * 菜单项在切换过程中被重建，正在聚焦的 radio 会消失、焦点掉到 body，
+   * 所以归还焦点放在 finally 里，保存失败时同样生效。
+   *
+   * @param locale 目标语言。
+   */
   private async handleLocaleChange(locale: Locale): Promise<void> {
     try {
       settingsForm.setLocale(locale);
@@ -258,6 +306,11 @@ export class PopupApp {
     }
   }
 
+  /**
+   * 延迟落盘，合并连续输入。
+   *
+   * @param delay 防抖毫秒数，默认 400ms。
+   */
   private scheduleSettingSave(delay = 400): void {
     this.cancelSettingSave();
     this.saveTimer = window.setTimeout(() => {
@@ -266,6 +319,7 @@ export class PopupApp {
     }, delay);
   }
 
+  /** 取消尚未触发的防抖落盘。 */
   private cancelSettingSave(): void {
     if (this.saveTimer === undefined) return;
     window.clearTimeout(this.saveTimer);
@@ -283,6 +337,11 @@ export class PopupApp {
     void this.handleSettingChange();
   }
 
+  /**
+   * 保存当前表单状态；失败只提示警告，不回滚界面。
+   *
+   * 下一次复制会再做一次兜底保存，成功即自愈；回滚反而会让界面跳回旧值。
+   */
   private async handleSettingChange(): Promise<void> {
     try {
       await storage.saveSettings(settingsForm.readSettings());
@@ -295,6 +354,7 @@ export class PopupApp {
     }
   }
 
+  /** 切换音效开关；打开时立刻播放一声当前主题音作为确认。 */
   private handleSoundToggle(): void {
     const next = !settingsForm.getSound();
 
@@ -305,11 +365,18 @@ export class PopupApp {
     void this.handleSettingChange();
   }
 
+  /** 切换可读链接开关，只影响下一次复制。 */
   private handleReadableToggle(): void {
     settingsForm.setReadable(!settingsForm.getReadable());
     void this.handleSettingChange();
   }
 
+  /**
+   * 复制主流程：读取设置与页面信息、组装文本、写剪贴板并反馈。
+   *
+   * 落盘是副作用而非前置条件：保存失败只降级为警告，复制照常完成。
+   * 全程用 `busy` 防连点，并用 `aria-disabled` 保持按钮可聚焦。
+   */
   private async handleCopy(): Promise<void> {
     // 防连点：重复触发会双写存储与剪贴板。
     if (this.busy) return;

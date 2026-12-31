@@ -2,10 +2,13 @@ import type { ThemeId } from "../../domain/theme";
 import { animate, burst, EASE } from "./motionCore";
 import { typeOutStatus } from "./typingStatus";
 
+/** 默认主题的粒子配色：绿系 + 一点琥珀色。 */
 const DEFAULT_COLORS = ["#10b981", "#34d399", "#a7f3d0", "#fbbf24"];
 
+/** 像素主题的粒子配色，取自像素风插画的四种基色。 */
 const PIXEL_COLORS = ["#2f7d4f", "#b45309", "#221f17", "#fdf6e3"];
 
+/** 孟菲斯主题散开的一组几何图形，按顺序从左上到右铺开。 */
 const MEMPHIS_SHAPES = [
   { d: "M7 0a7 7 0 1 0 0 14a7 7 0 1 0 0-14", fill: "#ff5a7a" },
   { d: "M7 0 14 13H0Z", fill: "#ffd84d" },
@@ -16,6 +19,7 @@ const MEMPHIS_SHAPES = [
   { d: "M3.5 3.5h7v7h-7Z", fill: "#14161a" },
 ] as const;
 
+/** 以效果层坐标系记录锚点位置，供粒子从按钮中心散开。 */
 interface Spot {
   card: HTMLElement;
 
@@ -32,6 +36,13 @@ interface Spot {
   right: number;
 }
 
+/**
+ * 计算锚点相对于效果层的坐标。
+ *
+ * @param anchor 触发反馈的元素。
+ * @param layer 挂在该卡片内的绝对定位效果层。
+ * @returns 锚点坐标；锚点不在 `.card` 内时返回 `null`。
+ */
 function spotOf(anchor: HTMLElement, layer: HTMLElement): Spot | null {
   const card = anchor.closest<HTMLElement>(".card");
   if (!card) return null;
@@ -50,6 +61,14 @@ function spotOf(anchor: HTMLElement, layer: HTMLElement): Spot | null {
   };
 }
 
+/**
+ * 在卡片里创建一次性的特效层。
+ *
+ * 层本身对读屏隐藏（`aria-hidden`），结束后整层移除，不留在 DOM 里。
+ *
+ * @param card 承载特效的卡片元素。
+ * @returns 已挂载的效果层。
+ */
 function createLayer(card: HTMLElement): HTMLElement {
   const layer = document.createElement("div");
   layer.className = "fx-layer";
@@ -58,14 +77,31 @@ function createLayer(card: HTMLElement): HTMLElement {
   return layer;
 }
 
+/**
+ * 延迟移除特效层。
+ *
+ * @param layer 要移除的效果层。
+ * @param delay 延迟毫秒数，需不短于该层最长动画的收尾时间。
+ */
 function dispose(layer: HTMLElement, delay: number): void {
   window.setTimeout(() => layer.remove(), delay);
 }
 
+/**
+ * 生成一个孟菲斯风格的小图形（内联 SVG）。
+ *
+ * @param d SVG path 数据。
+ * @param fill 填充色；`none` 表示只画描边。
+ */
 function glyph(d: string, fill: string): string {
   return `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="${d}" fill="${fill}" stroke="#14161a" stroke-width="1.5" stroke-linejoin="miter" /></svg>`;
 }
 
+/**
+ * 孟菲斯主题：几何图形从按钮中心向四周散开并旋转。
+ *
+ * @param anchor 复制按钮或预览锚点。
+ */
 function scatterShapes(anchor: HTMLElement): void {
   const card = anchor.closest<HTMLElement>(".card");
   if (!card) return;
@@ -131,6 +167,11 @@ function scatterShapes(anchor: HTMLElement): void {
   dispose(layer, 720);
 }
 
+/**
+ * 包豪斯主题：按钮表面先画出网格，再由红色墨块从左向右压满后抽走。
+ *
+ * @param anchor 复制按钮。
+ */
 function inkGrid(anchor: HTMLElement): void {
   // 舞台挂按钮上：inset:0 即 padding box，坐标不用换算，也不受卡片入场缩放影响。
   const stage = document.createElement("div");
@@ -243,6 +284,11 @@ function inkGrid(anchor: HTMLElement): void {
   dispose(stage, 1660);
 }
 
+/**
+ * 手册主题：一条写有 COPIED 的标签带从左侧扫过按钮再滑出。
+ *
+ * @param anchor 复制按钮。
+ */
 function tapeLabel(anchor: HTMLElement): void {
   // 挂在按钮里而非卡片上，斜切两端才会被按钮圆角裁干净。
   const stage = document.createElement("div");
@@ -280,6 +326,15 @@ function tapeLabel(anchor: HTMLElement): void {
   dispose(stage, 960);
 }
 
+/**
+ * 按主题播放复制反馈的专属效果。
+ *
+ * 音效由 motion 层负责，这里只处理视觉部分；每个主题的效果都是
+ * 「一次性、结束即清理」，不改变按钮的常驻样式。
+ *
+ * @param theme 要播放效果的主题。
+ * @param anchor 反馈锚点，通常是复制按钮。
+ */
 export function playThemeEffect(theme: ThemeId, anchor: HTMLElement): void {
   switch (theme) {
     case "pixel":

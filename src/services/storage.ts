@@ -5,6 +5,11 @@ import type { Settings } from "@/domain/settings";
 import { DEFAULT_SETTINGS } from "@/domain/settings";
 import { DEFAULT_THEME, isTheme } from "@/domain/theme";
 
+/**
+ * 读取浏览器的首选语言：扩展环境优先 `chrome.i18n`，否则退回 `navigator.language`。
+ *
+ * @returns BCP 47 语言标签；全部不可用时返回空串。
+ */
 function getPreferredLanguage(): string {
   try {
     const uiLanguage = chrome.i18n?.getUILanguage?.();
@@ -16,7 +21,19 @@ function getPreferredLanguage(): string {
   return typeof navigator === "undefined" ? "" : (navigator.language ?? "");
 }
 
+/**
+ * 设置持久化门面：读取时逐字段校验兜底，写入失败统一转成 {@link AppError}。
+ *
+ * 存储层是旧数据、手改数据与当前代码之间的信任边界，任何字段都可能缺失或类型错误。
+ */
 export const storage = {
+  /**
+   * 读取设置，对每个字段做类型校验，非法值回退默认值。
+   *
+   * 整体读取失败（如无扩展权限）时返回默认设置的副本，保证弹窗仍可复制。
+   *
+   * @returns 始终合法、可直接用于渲染的设置对象。
+   */
   async getSettings(): Promise<Settings> {
     try {
       // 标注成 Record，避免依赖 chrome 的 any 索引签名。
@@ -57,6 +74,12 @@ export const storage = {
     }
   },
 
+  /**
+   * 把整份设置写入本地存储。
+   *
+   * @param settings 已通过界面校验的完整设置。
+   * @throws {AppError} `save_settings_failed`，原始异常文本放进 `detail` 供文案插值。
+   */
   async saveSettings(settings: Settings): Promise<void> {
     try {
       await chrome.storage.local.set(settings);
