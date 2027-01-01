@@ -27,15 +27,16 @@ export const feedback = {
   showStatus(message: string, type: StatusType): void {
     // 打字效果可能正打到一半或等着收笔，旧定时器会把这句新文案覆盖掉。
     stopStatusTyping();
-    elements.status.classList.remove("hidden", ...Object.values(STATUS_COLORS));
+    // 状态行常驻无障碍树（不靠 display:none 隐藏），读屏才会播报这里的新文案。
+    elements.status.classList.remove(...Object.values(STATUS_COLORS));
     elements.status.classList.add(STATUS_COLORS[type]);
     elements.status.textContent = message;
   },
 
-  /** 隐藏状态行并清空文本，避免隐藏内容被读屏软件读到。 */
+  /** 清空状态行；节点保留在无障碍树里，只靠 `:empty` 收起占位。 */
   hideStatus(): void {
     stopStatusTyping();
-    elements.status.classList.add("hidden");
+    elements.status.classList.remove(...Object.values(STATUS_COLORS));
     elements.status.textContent = "";
   },
 

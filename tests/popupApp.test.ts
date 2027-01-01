@@ -20,7 +20,7 @@ const MARKUP = `
     </div>
     <button id="soundBtn"></button>
     <button id="copyBtn"></button>
-    <div id="status" class="status hidden"></div>
+    <div id="status" class="status"></div>
     <div id="preview" class="preview hidden"></div>
     <p id="version"></p>
     <div id="versionSlot"></div>

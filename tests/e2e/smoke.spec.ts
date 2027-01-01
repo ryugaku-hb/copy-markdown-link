@@ -215,6 +215,28 @@ class PopupTarget {
   }
 }
 
+interface AXNode {
+  ignored?: boolean;
+  role?: { value?: string };
+  name?: { value?: string };
+  properties?: Array<{ name?: string; value?: { value?: unknown } }>;
+}
+
+/**
+ * 在实时无障碍树里找 `role=status` 节点。
+ *
+ * 状态行若用 `display:none` 隐藏，节点不会出现在这里，后续写入的文案也就不会被读屏播报。
+ */
+async function findStatusNode(popup: PopupTarget): Promise<AXNode | undefined> {
+  const { nodes } = (await popup.send("Accessibility.getFullAXTree")) as {
+    nodes?: AXNode[];
+  };
+
+  return nodes?.find(
+    (node) => node.ignored !== true && node.role?.value === "status",
+  );
+}
+
 test("真实 Chromium 中加载扩展，弹窗布局、焦点、换肤与复制均正常", async () => {
   const extension = createExtensionFixture();
   const userDataDir = realpathSync(
@@ -382,6 +404,15 @@ test("真实 Chromium 中加载扩展，弹窗布局、焦点、换肤与复制�
     expect(layout.pageColor).not.toBe("");
 
     const expectedText = `[${PAGE_TITLE}](${origin}/测试?q=a%20b&x=1)`;
+
+    // 复制前空状态行也必须留在无障碍树里：读屏只播报已存在实时区域里的文本变化。
+    const statusBeforeCopy = await findStatusNode(actionPopup);
+    expect(statusBeforeCopy).toBeDefined();
+    expect(statusBeforeCopy?.name?.value ?? "").toBe("");
+    expect(
+      statusBeforeCopy?.properties?.find((property) => property.name === "live")
+        ?.value?.value,
+    ).toBe("polite");
 
     await actionPopup.evaluate('document.getElementById("copyBtn").click()');
 

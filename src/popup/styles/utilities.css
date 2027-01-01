@@ -14,7 +14,7 @@ summary:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .version-slot,
   .version,
-  .status,
+  .status:not(:empty),
   .preview {
     transition: none;
     animation: none;

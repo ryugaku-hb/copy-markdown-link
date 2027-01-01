@@ -75,16 +75,38 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
+describe("状态行无障碍", () => {
+  it("显示与清空状态都不使用 hidden 类，实时区域始终留在页面里", () => {
+    feedback.showStatus(FULL_SUCCESS, "success");
+
+    expect(status.classList.contains("hidden")).toBe(false);
+    expect(status.textContent).toBe(FULL_SUCCESS);
+    expect(status.classList.contains("status-success")).toBe(true);
+
+    feedback.hideStatus();
+
+    // 清空文本但不加 .hidden：display:none 会把 role=status 移出无障碍树。
+    expect(status.classList.contains("hidden")).toBe(false);
+    expect(status.textContent).toBe("");
+  });
+
+  it("切换状态类型时替换颜色类，不残留旧语义", () => {
+    feedback.showStatus(FULL_SUCCESS, "success");
+    feedback.showStatus("复制失败，请重试！", "error");
+
+    expect(status.classList.contains("status-error")).toBe(true);
+    expect(status.classList.contains("status-success")).toBe(false);
+  });
+});
+
 describe("小票主题逐字打印", () => {
   it("空状态预览之后再复制，仍然会逐字打印", () => {
-    status.classList.add("hidden");
     motion.playThemePreview("receipt", copyBtn);
 
     // 预览时状态行为空：不该留下任何“已取过全文”的残留状态。
     expect(status.textContent).toBe("");
 
     status.textContent = FULL_SUCCESS;
-    status.classList.remove("hidden");
     motion.playCopySuccess(copyBtn);
 
     // 200ms 时只是前几个字；被残留状态毒化时会一次性显示整句。
