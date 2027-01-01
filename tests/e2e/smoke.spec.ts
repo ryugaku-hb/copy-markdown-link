@@ -50,27 +50,33 @@ interface PendingCall {
 /**
  * 构造一份只给测试用的扩展副本。
  *
- * 副本在 manifest 里临时补上 `tabs` 权限：`chrome.action.openPopup()` 不是用户
- * 手势，不会授予 `activeTab`，弹窗读不到活动标签页的 URL；正式产物的权限白名单
- * 由 `tests/manifest.test.ts` 单独守住，这里不碰它。
+ * 默认在副本的 manifest 里临时补上 `tabs` 权限：`chrome.action.openPopup()` 不是
+ * 用户手势，不会授予 `activeTab`，弹窗读不到活动标签页的 URL，正常复制用例会走不通；
+ * 正式产物的权限白名单由 `tests/manifest.test.ts` 单独守住，这里不碰它。
+ * 受保护页面用例需要一份没有 `tabs` 的副本来重现「拿不到 URL」，传 `withTabs: false`。
  */
-function createExtensionFixture(): { dir: string; id: string } {
+function createExtensionFixture(options: { withTabs?: boolean } = {}): {
+  dir: string;
+  id: string;
+} {
   const dir = realpathSync(
     mkdtempSync(join(realpathSync(tmpdir()), "cml-ext-")),
   );
 
   cpSync(DIST_DIR, dir, { recursive: true });
 
-  const manifestPath = join(dir, "manifest.json");
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf-8")) as {
-    permissions: string[];
-  };
-  manifest.permissions = [...new Set([...manifest.permissions, "tabs"])];
-  writeFileSync(
-    manifestPath,
-    `${JSON.stringify(manifest, null, 2)}\n`,
-    "utf-8",
-  );
+  if (options.withTabs !== false) {
+    const manifestPath = join(dir, "manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf-8")) as {
+      permissions: string[];
+    };
+    manifest.permissions = [...new Set([...manifest.permissions, "tabs"])];
+    writeFileSync(
+      manifestPath,
+      `${JSON.stringify(manifest, null, 2)}\n`,
+      "utf-8",
+    );
+  }
 
   return { dir, id: extensionIdForPath(dir) };
 }
@@ -227,6 +233,24 @@ interface AXNode {
  *
  * 状态行若用 `display:none` 隐藏，节点不会出现在这里，后续写入的文案也就不会被读屏播报。
  */
+/** 在弹窗焦点上派发一次真实键盘按键。 */
+async function pressKey(
+  popup: PopupTarget,
+  key: string,
+  code: string,
+  keyCode: number,
+): Promise<void> {
+  const params = {
+    key,
+    code,
+    windowsVirtualKeyCode: keyCode,
+    nativeVirtualKeyCode: keyCode,
+  };
+
+  await popup.send("Input.dispatchKeyEvent", { type: "keyDown", ...params });
+  await popup.send("Input.dispatchKeyEvent", { type: "keyUp", ...params });
+}
+
 async function findStatusNode(popup: PopupTarget): Promise<AXNode | undefined> {
   const { nodes } = (await popup.send("Accessibility.getFullAXTree")) as {
     nodes?: AXNode[];
@@ -438,45 +462,274 @@ test("真实 Chromium 中加载扩展，弹窗布局、焦点、换肤与复制�
       ),
     ).toBe(true);
 
-    // 换肤：DOM 属性、计算样式与实际落盘的存储都要同步变化。
-    await actionPopup.evaluate(
-      'document.querySelector("[data-theme-value=\\"receipt\\"]").click()',
-    );
+    // 语言菜单：展开后焦点落在当前选中的语言选项上。
+    const readActive = () =>
+      actionPopup.evaluate<{ tag: string; value: string; id: string }>(
+        `(() => {
+          const active = document.activeElement;
+          return {
+            tag: active?.tagName ?? "",
+            value: active?.value ?? "",
+            id: active?.id ?? "",
+          };
+        })()`,
+      );
 
+    await actionPopup.evaluate('document.getElementById("localeBtn").click()');
+    expect(await readActive()).toEqual({
+      tag: "INPUT",
+      value: "zh-CN",
+      id: "",
+    });
+
+    // 菜单里五种语言的全称都不能被截断。
+    expect(
+      await actionPopup.evaluate<string[]>(`(() => {
+        const truncated = [];
+        for (const item of document.querySelectorAll(".locale-item")) {
+          if (item.scrollWidth > item.clientWidth + 1) {
+            truncated.push(item.textContent ?? "");
+          }
+        }
+        return truncated;
+      })()`),
+    ).toEqual([]);
+
+    interface LocaleMetrics {
+      lang: string;
+      viewportWidth: number;
+      scrollWidth: number;
+      bodyWidth: number;
+      cardHeight: number;
+      cardOverflow: boolean;
+      truncated: string[];
+    }
+
+    async function readLocaleMetrics(): Promise<LocaleMetrics> {
+      return actionPopup.evaluate<LocaleMetrics>(`(() => {
+        const truncated = [];
+        const selectors = [
+          ".app-title",
+          ".subtitle",
+          ".field-label",
+          ".theme-chip",
+          "#localeBtn",
+          ".toggle",
+        ];
+        for (const selector of selectors) {
+          for (const element of document.querySelectorAll(selector)) {
+            if (element.scrollWidth > element.clientWidth + 1) {
+              truncated.push(
+                selector + ": " + (element.textContent ?? "").trim(),
+              );
+            }
+          }
+        }
+        const card = document.querySelector(".card");
+        return {
+          lang: document.documentElement.lang,
+          viewportWidth: window.innerWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+          bodyWidth: Number.parseFloat(getComputedStyle(document.body).width),
+          cardHeight: card.getBoundingClientRect().height,
+          cardOverflow: card.scrollHeight > card.clientHeight + 1,
+          truncated,
+        };
+      })()`);
+    }
+
+    function expectLocaleLayout(metrics: LocaleMetrics, lang: string): void {
+      expect(metrics.lang).toBe(lang);
+      expect(metrics.bodyWidth).toBe(344);
+      expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.viewportWidth);
+      expect(metrics.cardHeight).toBeLessThanOrEqual(576);
+      expect(metrics.cardOverflow).toBe(false);
+      expect(metrics.truncated).toEqual([]);
+    }
+
+    // 菜单展开时按 Esc 只收起菜单并归还焦点：preventDefault 让浏览器不会连带关掉弹窗。
+    await pressKey(actionPopup, "Escape", "Escape", 27);
     await expect
       .poll(() =>
         actionPopup.evaluate<string>(
-          'document.documentElement.dataset.theme ?? ""',
+          'document.getElementById("localeBtn")?.getAttribute("aria-expanded") ?? ""',
         ),
       )
-      .toBe("receipt");
-
+      .toBe("false");
+    expect(
+      await actionPopup.evaluate<string>('document.activeElement?.id ?? ""'),
+    ).toBe("localeBtn");
     await expect
       .poll(() =>
-        helper.evaluate(async () => {
-          const stored = await chrome.storage.local.get("theme");
-          return String(stored.theme ?? "");
-        }),
+        actionPopup.evaluate<boolean>(
+          'document.getElementById("localeMenu")?.classList.contains("hidden") ?? false',
+        ),
       )
-      .toBe("receipt");
+      .toBe(true);
 
-    const themed = await actionPopup.evaluate<{
-      background: string;
-      pageColor: string;
-    }>(`(() => {
-      const bodyStyle = getComputedStyle(document.body);
-      return {
-        background: bodyStyle.backgroundColor,
-        pageColor: getComputedStyle(document.documentElement)
-          .getPropertyValue("--color-page")
-          .trim(),
-      };
+    // 再次展开后，方向键沿用原生 radio 行为：从简体中文向下切到繁體中文。
+    await actionPopup.evaluate('document.getElementById("localeBtn").click()');
+    expect((await readActive()).value).toBe("zh-CN");
+    await pressKey(actionPopup, "ArrowDown", "ArrowDown", 40);
+    await expect
+      .poll(() => actionPopup.evaluate<string>("document.documentElement.lang"))
+      .toBe("zh-TW");
+    await expect
+      .poll(() =>
+        actionPopup.evaluate<string>('document.activeElement?.id ?? ""'),
+      )
+      .toBe("localeBtn");
+    await expect
+      .poll(() =>
+        actionPopup.evaluate<boolean>(
+          'document.getElementById("localeMenu")?.classList.contains("hidden") ?? false',
+        ),
+      )
+      .toBe(true);
+    expectLocaleLayout(await readLocaleMetrics(), "zh-TW");
+
+    // 其余语言逐个切换，最后回到简体中文，检查每种语言的排版都不溢出、不截断。
+    let currentLocale = "zh-TW";
+    for (const locale of ["en", "ja", "ko", "zh-CN"]) {
+      await actionPopup.evaluate(
+        'document.getElementById("localeBtn").click()',
+      );
+      expect((await readActive()).value).toBe(currentLocale);
+      await actionPopup.evaluate(
+        `document.querySelector('input[name="locale"][value="${locale}"]').click()`,
+      );
+      await expect
+        .poll(() =>
+          actionPopup.evaluate<string>("document.documentElement.lang"),
+        )
+        .toBe(locale);
+      await expect
+        .poll(() =>
+          actionPopup.evaluate<string>('document.activeElement?.id ?? ""'),
+        )
+        .toBe("localeBtn");
+      await expect
+        .poll(() =>
+          actionPopup.evaluate<boolean>(
+            'document.getElementById("localeMenu")?.classList.contains("hidden") ?? false',
+          ),
+        )
+        .toBe(true);
+      expectLocaleLayout(await readLocaleMetrics(), locale);
+      currentLocale = locale;
+    }
+
+    // 六款主题：DOM 属性、计算样式、激活态与落盘都要同步变化。
+    const themeIds = [
+      "pixel",
+      "receipt",
+      "memphis",
+      "bauhaus",
+      "manual",
+      "default",
+    ] as const;
+    const pageColors = new Set<string>([layout.pageColor]);
+    let previousBackground = layout.background;
+
+    for (const theme of themeIds) {
+      await actionPopup.evaluate(
+        `document.querySelector('[data-theme-value="${theme}"]').click()`,
+      );
+      await expect
+        .poll(() =>
+          actionPopup.evaluate<string>(
+            'document.documentElement.dataset.theme ?? ""',
+          ),
+        )
+        .toBe(theme);
+      await expect
+        .poll(() =>
+          helper.evaluate(async () => {
+            const stored = await chrome.storage.local.get("theme");
+            return String(stored.theme ?? "");
+          }),
+        )
+        .toBe(theme);
+
+      const themed = await actionPopup.evaluate<{
+        background: string;
+        pageColor: string;
+        active: boolean;
+        overflow: boolean;
+      }>(`(() => {
+        const chip = document.querySelector('[data-theme-value="${theme}"]');
+        return {
+          background: getComputedStyle(document.body).backgroundColor,
+          pageColor: getComputedStyle(document.documentElement)
+            .getPropertyValue("--color-page")
+            .trim(),
+          active: chip?.classList.contains("is-active") ?? false,
+          overflow: document.documentElement.scrollWidth > window.innerWidth,
+        };
+      })()`);
+
+      expect(themed.active).toBe(true);
+      expect(themed.pageColor).not.toBe("");
+      expect(themed.background).not.toBe(previousBackground);
+      expect(themed.overflow).toBe(false);
+      previousBackground = themed.background;
+      pageColors.add(themed.pageColor);
+    }
+
+    // 六款主题的页面底色互不相同，统一用 --color-page 驱动。
+    expect(pageColors.size).toBe(themeIds.length);
+
+    // 真实键盘路径：焦点在单行输入框时按 Enter 直接复制，前缀原样拼在最外层。
+    const prefix = "★ ";
+    await actionPopup.evaluate(`(() => {
+      const input = document.getElementById("prefix");
+      input.value = ${JSON.stringify(prefix)};
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
     })()`);
+    expect(
+      await actionPopup.evaluate<string>('document.activeElement?.id ?? ""'),
+    ).toBe("prefix");
 
-    expect(themed.background).not.toBe(layout.background);
-    expect(themed.pageColor).not.toBe(layout.pageColor);
+    await pressKey(actionPopup, "Enter", "Enter", 13);
+
+    const expectedWithPrefix = `${prefix}${expectedText}`;
+    await expect
+      .poll(() => testPage.evaluate(() => navigator.clipboard.readText()))
+      .toBe(expectedWithPrefix);
+    await expect
+      .poll(() =>
+        actionPopup.evaluate<string>(
+          'document.getElementById("preview")?.textContent ?? ""',
+        ),
+      )
+      .toBe(expectedWithPrefix);
+    await expect
+      .poll(() =>
+        actionPopup.evaluate<string>(
+          'document.getElementById("status")?.textContent ?? ""',
+        ),
+      )
+      .toBe("已复制到剪贴板 ✓");
 
     expect(actionPopup.exceptions).toEqual([]);
+
+    // 菜单收起时按 Esc 关闭弹窗：真实动作弹窗会从目标列表消失。
+    await actionPopup.send("Input.dispatchKeyEvent", {
+      type: "keyDown",
+      key: "Escape",
+      code: "Escape",
+      windowsVirtualKeyCode: 27,
+      nativeVirtualKeyCode: 27,
+    });
+    await expect
+      .poll(async () =>
+        (await listPopupTargets(cdp, popupUrl)).some(
+          (target) => target.targetId === popupTarget.targetId,
+        ),
+      )
+      .toBe(false);
+    popup = undefined;
   } finally {
     if (popup) {
       await popup.detach().catch(() => undefined);
@@ -491,6 +744,122 @@ test("真实 Chromium 中加载扩展，弹窗布局、焦点、换肤与复制�
       await new Promise<void>((resolve) => {
         server.close(() => resolve());
       });
+    }
+    rmSync(extension.dir, { recursive: true, force: true });
+    rmSync(userDataDir, { recursive: true, force: true });
+  }
+});
+
+test("受保护页面上复制失败时给出错误提示", async () => {
+  // 正式扩展没有 tabs 权限；在受保护页面（chrome://）上 activeTab 也不会授予，
+  // 弹窗读不到活动标签页的 URL，正好复现这条失败路径。
+  const extension = createExtensionFixture({ withTabs: false });
+  const userDataDir = realpathSync(
+    mkdtempSync(join(realpathSync(tmpdir()), "cml-protected-")),
+  );
+
+  let context: BrowserContext | undefined;
+  let browserCdp: CDPSession | undefined;
+  let popup: PopupTarget | undefined;
+
+  try {
+    context = await chromium.launchPersistentContext(userDataDir, {
+      channel: "chromium",
+      headless: true,
+      locale: "zh-CN",
+      args: [
+        "--lang=zh-CN",
+        `--disable-extensions-except=${extension.dir}`,
+        `--load-extension=${extension.dir}`,
+      ],
+    });
+
+    const protectedPage = await context.newPage();
+    await protectedPage.goto("chrome://version", {
+      waitUntil: "domcontentloaded",
+    });
+    await protectedPage.bringToFront();
+
+    const helper = await context.newPage();
+    const popupUrl = `chrome-extension://${extension.id}/popup/popup.html`;
+    await helper.goto(popupUrl);
+    await expect(helper.locator("#version")).toHaveText(`v${PACKAGE_VERSION}`);
+
+    await protectedPage.bringToFront();
+
+    const browser = context.browser();
+    if (!browser) throw new Error("无法获取持久化上下文的浏览器实例");
+
+    const cdp = await browser.newBrowserCDPSession();
+    browserCdp = cdp;
+    const existingTargetIds = new Set(
+      (await listPopupTargets(cdp, popupUrl)).map((target) => target.targetId),
+    );
+
+    const windowId = await helper.evaluate(
+      async () => (await chrome.windows.getCurrent()).id,
+    );
+    if (windowId === undefined) throw new Error("无法获取浏览器窗口 id");
+
+    await helper.evaluate(async (id) => {
+      await chrome.action.openPopup({ windowId: id });
+    }, windowId);
+
+    const popupTarget = await waitUntil(async () => {
+      const targets = await listPopupTargets(cdp, popupUrl);
+      return targets.find((target) => !existingTargetIds.has(target.targetId));
+    }, "受保护页面的动作弹窗出现");
+
+    const { sessionId } = await cdp.send("Target.attachToTarget", {
+      targetId: popupTarget.targetId,
+      flatten: false,
+    });
+    const actionPopup = new PopupTarget(cdp, sessionId);
+    popup = actionPopup;
+    await actionPopup.send("Runtime.enable");
+
+    await expect
+      .poll(() =>
+        actionPopup.evaluate<string>(
+          'document.getElementById("version")?.textContent ?? ""',
+        ),
+      )
+      .toBe(`v${PACKAGE_VERSION}`);
+
+    await actionPopup.evaluate('document.getElementById("copyBtn").click()');
+
+    await expect
+      .poll(() =>
+        actionPopup.evaluate<string>(
+          'document.getElementById("status")?.textContent ?? ""',
+        ),
+      )
+      .toBe("复制失败，请重试！");
+    expect(
+      await actionPopup.evaluate<string>(
+        'document.getElementById("status")?.className ?? ""',
+      ),
+    ).toContain("status-error");
+    expect(
+      await actionPopup.evaluate<string>(
+        'document.getElementById("preview")?.textContent ?? ""',
+      ),
+    ).toBe("无法读取当前标签页，可能是受保护的页面");
+    expect(
+      await actionPopup.evaluate<string>(
+        'document.getElementById("copyBtn")?.getAttribute("aria-disabled") ?? ""',
+      ),
+    ).toBe("");
+    expect(actionPopup.exceptions).toEqual([]);
+  } finally {
+    if (popup) {
+      await popup.detach().catch(() => undefined);
+    }
+    if (browserCdp) {
+      await browserCdp.detach().catch(() => undefined);
+    }
+    if (context) {
+      await context.close().catch(() => undefined);
     }
     rmSync(extension.dir, { recursive: true, force: true });
     rmSync(userDataDir, { recursive: true, force: true });
