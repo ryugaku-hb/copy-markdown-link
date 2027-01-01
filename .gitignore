@@ -27,6 +27,9 @@ diff.txt
 # 发布产物（npm run package 生成）
 release
 
+# WorkBuddy 本地工作日志
+.workbuddy/
+
 # Playwright 冒烟测试产物
 test-results
 playwright-report
