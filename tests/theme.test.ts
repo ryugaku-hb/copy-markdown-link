@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_THEME, isTheme, THEME_IDS } from "@/domain/theme";
 
 describe("主题清单", () => {
-  it("共六款：默认、像素、小票、孟菲斯、包豪斯、手册", () => {
+  it("共六款：默认、像素、小票、孟菲斯、包豪斯、标签", () => {
     expect(THEME_IDS).toEqual([
       "default",
       "pixel",

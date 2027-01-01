@@ -29,4 +29,11 @@ summary:focus-visible {
   .copy-btn:hover {
     transform: none;
   }
+
+  [data-theme="manual"] .theme-chip,
+  [data-theme="manual"] .theme-chip.is-active,
+  [data-theme="manual"] .theme-chip.is-active::before {
+    transition: none;
+    animation: none;
+  }
 }

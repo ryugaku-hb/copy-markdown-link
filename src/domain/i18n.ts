@@ -112,7 +112,7 @@ const MESSAGES: Record<Locale, Messages> = {
     themeReceipt: "小票",
     themeMemphis: "孟菲斯",
     themeBauhaus: "包豪斯",
-    themeManual: "手册",
+    themeManual: "标签",
     soundLabel: "复制音效",
     readableLabel: "可读链接",
     readableHint:
@@ -144,7 +144,7 @@ const MESSAGES: Record<Locale, Messages> = {
     themeReceipt: "小票",
     themeMemphis: "孟菲斯",
     themeBauhaus: "包浩斯",
-    themeManual: "手冊",
+    themeManual: "標籤",
     soundLabel: "複製音效",
     readableLabel: "可讀連結",
     readableHint:
@@ -176,7 +176,7 @@ const MESSAGES: Record<Locale, Messages> = {
     themeReceipt: "Receipt",
     themeMemphis: "Memphis",
     themeBauhaus: "Bauhaus",
-    themeManual: "Manual",
+    themeManual: "Label",
     soundLabel: "Copy sound",
     readableLabel: "Readable links",
     readableHint:
@@ -210,7 +210,7 @@ const MESSAGES: Record<Locale, Messages> = {
     themeReceipt: "レシート",
     themeMemphis: "メンフィス",
     themeBauhaus: "バウハウス",
-    themeManual: "マニュアル",
+    themeManual: "ラベル",
     soundLabel: "コピー音",
     readableLabel: "リンクを読みやすく",
     readableHint:
@@ -244,7 +244,7 @@ const MESSAGES: Record<Locale, Messages> = {
     themeReceipt: "영수증",
     themeMemphis: "멤피스",
     themeBauhaus: "바우하우스",
-    themeManual: "매뉴얼",
+    themeManual: "라벨",
     soundLabel: "복사음",
     readableLabel: "읽기 쉬운 링크",
     readableHint:
