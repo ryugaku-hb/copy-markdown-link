@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
 
+# 同一分支/PR 的新提交会取消仍在跑的旧任务，省掉过期的浏览器安装与测试。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     name: 类型检查 / 代码检查 / 格式 / 构建 / 测试
@@ -52,6 +57,14 @@ jobs:
 
       - name: 安装依赖
         run: npm ci
+
+      - name: 缓存 Playwright 浏览器
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
 
       - name: 安装 Chromium 与系统依赖
         run: npx playwright install --with-deps chromium

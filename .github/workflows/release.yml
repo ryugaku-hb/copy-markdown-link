@@ -45,8 +45,17 @@ jobs:
       - name: 代码检查
         run: npm run lint
 
+      - name: 格式检查
+        run: npm run format:check
+
       - name: 单元测试
         run: npm test
+
+      - name: 安装 Chromium 与系统依赖
+        run: npx playwright install --with-deps chromium
+
+      - name: 真实浏览器冒烟
+        run: npm run test:smoke
 
       - name: 构建并打包
         run: npm run package

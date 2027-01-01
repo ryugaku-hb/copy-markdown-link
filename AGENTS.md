@@ -76,9 +76,9 @@ npm run format:check # 只检查格式（CI 用的就是这条）
 
 ### 持续集成
 
-`.github/workflows/ci.yml` 在每次 push 和每个 PR 上依次执行：`npm ci` → `npm run typecheck` → `npm run lint` → `npm run format:check` → `npm run build` → `npm test`。 任一步失败即为红灯。
+`.github/workflows/ci.yml` 在每次 push 和每个 PR 上依次执行：`npm ci` → `npm run typecheck` → `npm run lint` → `npm run format:check` → `npm run build` → `npm test`。 任一步失败即为红灯。同一分支或 PR 的新提交会通过 `concurrency` 取消仍在跑的旧任务。
 
-另一个 `smoke` job 与 `verify` 并行：`npm ci` → `npx playwright install --with-deps chromium` → `npm run test:smoke`，在真实 Chromium 里加载扩展验证布局、焦点、换肤与复制。
+另一个 `smoke` job 与 `verify` 并行：`npm ci` → 恢复 Playwright 浏览器缓存 → `npx playwright install --with-deps chromium` → `npm run test:smoke`，在真实 Chromium 里加载扩展验证布局、焦点、状态行无障碍树、换肤与复制。
 
 分工上，**ESLint 管代码质量**（未 await 的 Promise、未使用变量、`import type` 等），**Prettier 管格式**，两者不重叠。
 
@@ -100,7 +100,7 @@ git tag -a v1.1.10 -m "v1.1.10"            # 附注标签，与历史标签保�
 git push && git push origin v1.1.10       # 推标签即触发发布
 ```
 
-工作流会校验 tag 名与 `package.json` 的 version 是否一致（不一致直接失败），再跑类型检查、代码检查与测试，最后构建、打包并把 zip 附到 Release。说明由 `scripts/release-notes.mjs` 按提交前缀归类生成：`feat:` → 新功能、`fix:` → 修复、`docs:` → 文档，依次类推，末尾附上一版本到本版本的完整对比链接。
+工作流会校验 tag 名与 `package.json` 的 version 是否一致（不一致直接失败），再跑类型检查、代码检查、格式检查、单元测试与真实浏览器冒烟测试，最后构建、打包并把 zip 附到 Release。说明由 `scripts/release-notes.mjs` 按提交前缀归类生成：`feat:` → 新功能、`fix:` → 修复、`docs:` → 文档，依次类推，末尾附上一版本到本版本的完整对比链接。
 
 ## 架构与分层
 
@@ -182,6 +182,8 @@ copy-markdown-link/
 5. **焦点不丢**：复制期间用 `aria-disabled` 而不是原生 `disabled`；语言切换在 `finally` 里把焦点还给语言按钮；点主题/开关时不抢焦点。
 
 6. **反馈定时器有唯一所有者**：小票逐字打印由 `typingStatus` 统一 stop；连点复制的 620/720ms 收尾定时器重播前先清除，避免互相掐断。
+
+7. **状态提示常驻无障碍树**：`#status` 不靠 `display:none` 隐藏，空着时由 `.status:empty` 收缩为零高并负 margin 抵消 `.copy-group` 的 gap，有文案时才由 `.status:not(:empty)` 播入场动画；reduced-motion 下要连同这个更高优先级的动画规则一起关掉。
 
 ## 界面语言
 
@@ -282,6 +284,8 @@ Alt（Mac 上 Option）+ 单击主题按钮：只演该主题那一段，不演�
 
 - 复制期间鼠标点主题/音效/可读开关不抢走复制按钮的焦点（`keepFocusOnMouseDown`）。
 
+- 状态行是 `role="status"` 实时区域，始终留在页面与无障碍树里：空着只清文本，不用 `display:none`，否则先隐藏再写文案时读屏不会播报。
+
 ## 测试策略
 
 `tests/` 覆盖 `domain` 与 `services` 两层，外加音效层配方和弹窗 UI 的交互编排（jsdom）；浏览器能力（`chrome.*`、`AudioContext`、`Element.animate`、`canvas-confetti`）一律打桩。另有一组针对构建产物结构的静态断言：
@@ -305,7 +309,7 @@ Alt（Mac 上 Option）+ 单击主题按钮：只演该主题那一段，不演�
 | `popupApp.test.ts` | 落盘失败不阻断复制、复制与切语言的焦点保持、主题单击即时应用与 Alt/Option 预览、关窗补存（jsdom） |
 | `manifest.test.ts` | MV3、`__MSG__` 与 `_locales` 键对齐、`default_locale`、权限白名单、图标与入口、版本占位与构建注入、`elements.ts` 依赖的全部 DOM id |
 | `alias.test.ts` | `alias.ts` 与两份 tsconfig 的 `paths` 一致，改别名忘了同步就变红 |
-| `e2e/smoke.spec.ts` | 真实 Chromium 加载 `dist/` 扩展：弹窗宽度与无横向滚动、启动焦点、剪贴板文本、换肤样式与存储落盘、无未捕获异常（Playwright） |
+| `e2e/smoke.spec.ts` | 真实 Chromium 加载 `dist/` 扩展：弹窗宽度与无横向滚动、启动焦点、空状态行在无障碍树中、剪贴板文本、换肤样式与存储落盘、无未捕获异常（Playwright） |
 
 `manifest.test.ts` 直接读 `src/public/`，拦三类高频错误：漏翻某个语言的键、多申请权限、图标或弹窗路径写错。 它还会从 `elements.ts` 抽出全部 `getEl("...")` 的 id 逐个核对 `popup.html`。
 
