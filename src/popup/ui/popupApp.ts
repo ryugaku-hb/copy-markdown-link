@@ -56,6 +56,9 @@ export class PopupApp {
   /** 输入防抖计时器；`undefined` 表示没有待落盘的改动。 */
   private saveTimer: number | undefined;
 
+  /** 设置写入队列：同一时刻只跑一次落盘，避免并发写乱序覆盖新值。 */
+  private saveQueue: Promise<void> = Promise.resolve();
+
   /**
    * 初始化：回填设置、绑定事件、播放入场动画并放置焦点。
    *
@@ -198,6 +201,8 @@ export class PopupApp {
       if (event.key === "Escape") {
         // 菜单开着先收菜单并回落焦点，否则关闭弹窗。
         if (this.menuOpen) {
+          // 不阻止默认行为的话，Chrome 会在收起菜单的同一拍把整个动作弹窗关掉。
+          event.preventDefault();
           this.toggleLocaleMenu(false);
           elements.localeBtn.focus();
           return;
@@ -248,9 +253,13 @@ export class PopupApp {
     elements.localeBtn.setAttribute("aria-expanded", String(open));
 
     if (open) {
-      // 先撤下 display:none，元素才有尺寸可供动画。
+      // 先撤下 display:none，元素才有尺寸可供动画与聚焦。
       elements.localeMenu.classList.remove("hidden");
       playMenuOpen(elements.localeMenu);
+      // 展开后焦点交给当前选中的语言：键盘用户可直接用方向键切换，Esc 再收起。
+      elements.localeMenu
+        .querySelector<HTMLInputElement>('input[name="locale"]:checked')
+        ?.focus({ preventScroll: true });
       return;
     }
 
@@ -294,7 +303,13 @@ export class PopupApp {
       feedback.hideStatus();
       feedback.hidePreview();
 
-      await storage.saveSettings(settingsForm.readSettings());
+      const saveError = await this.enqueueSettingsSave();
+      if (saveError !== undefined) {
+        feedback.showStatus(
+          localizeError(saveError, settingsForm.getLocale()),
+          "warning",
+        );
+      }
     } catch (error: unknown) {
       feedback.showStatus(
         localizeError(error, settingsForm.getLocale()),
@@ -338,19 +353,49 @@ export class PopupApp {
   }
 
   /**
-   * 保存当前表单状态；失败只提示警告，不回滚界面。
+   * 把一次「按当前表单值保存」排进写队列，完成后提示失败。
    *
-   * 下一次复制会再做一次兜底保存，成功即自愈；回滚反而会让界面跳回旧值。
+   * 保存失败只警告，不打断当前操作。
    */
   private async handleSettingChange(): Promise<void> {
-    try {
-      await storage.saveSettings(settingsForm.readSettings());
-    } catch (error: unknown) {
-      // 保存失败只警告，不打断当前操作。
+    const error = await this.enqueueSettingsSave();
+    if (error !== undefined) {
       feedback.showStatus(
         localizeError(error, settingsForm.getLocale()),
         "warning",
       );
+    }
+  }
+
+  /**
+   * 把当前表单状态排进串行写队列。
+   *
+   * 真正执行时才读取表单，所以排队期间的新改动也会进入落盘快照；队列保证
+   * 同一时刻只有一次写入，避免并发写乱序完成导致旧快照覆盖新值。
+   *
+   * @returns 本次写入失败时的原始错误；成功为 `undefined`。
+   */
+  private enqueueSettingsSave(): Promise<unknown> {
+    const task = this.saveQueue.then(() => this.persistCurrentSettings());
+    // 一次失败不能卡住后续写入：persistCurrentSettings 已把异常转成返回值。
+    this.saveQueue = task.then(() => undefined);
+    return task;
+  }
+
+  /**
+   * 写入一份当前设置。
+   *
+   * 错误作为返回值而不是抛出：调用方（设置变更 / 语言切换 / 复制兜底）
+   * 对失败的展示时机不同，队列本身也不应被单次失败阻断。
+   *
+   * @returns 原始错误；成功为 `undefined`。
+   */
+  private async persistCurrentSettings(): Promise<unknown> {
+    try {
+      await storage.saveSettings(settingsForm.readSettings());
+      return undefined;
+    } catch (error: unknown) {
+      return error;
     }
   }
 
@@ -390,13 +435,12 @@ export class PopupApp {
     try {
       const settings = settingsForm.readSettings();
 
-      // 兜底保存：改动可能还没触发 change。
+      // 兜底保存：改动可能还没触发 change，走同一队列避免并发写乱序。
       // 落盘只是副作用，失败不能连累复制，先记下警告，复制成功后再提示。
       let saveWarning: string | undefined;
-      try {
-        await storage.saveSettings(settings);
-      } catch (error: unknown) {
-        saveWarning = localizeError(error, settings.locale);
+      const saveError = await this.enqueueSettingsSave();
+      if (saveError !== undefined) {
+        saveWarning = localizeError(saveError, settings.locale);
       }
 
       const page = await getCurrentPageInfo();

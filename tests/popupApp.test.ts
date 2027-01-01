@@ -79,6 +79,7 @@ beforeEach(() => {
 afterEach(() => {
   Element.prototype.animate = originalAnimate;
   window.matchMedia = originalMatchMedia;
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.innerHTML = "";
 });
@@ -166,6 +167,33 @@ describe("复制与设置的主流程", () => {
     expect(localeBtn.getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("展开语言菜单后焦点落在当前选项，Esc 只收起菜单并归还焦点", async () => {
+    await startPopup();
+
+    const localeBtn = el<HTMLButtonElement>("localeBtn");
+    localeBtn.click();
+
+    expect(localeBtn.getAttribute("aria-expanded")).toBe("true");
+    const active = document.activeElement as HTMLInputElement;
+    expect(active.tagName).toBe("INPUT");
+    expect(active.value).toBe("zh-CN");
+    expect(active.checked).toBe(true);
+
+    // 早期用例留下的旧监听器会在 Esc 时调用 window.close()：jsdom 会因此终止后续分发。
+    // 桩掉它，让当前实例的菜单收起逻辑有机会执行。
+    vi.spyOn(window, "close").mockImplementation(() => undefined);
+    const escape = new KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+    // dispatchEvent 返回 false 说明 keydown 被 preventDefault，浏览器不会顺势关闭弹窗。
+    expect(active.dispatchEvent(escape)).toBe(false);
+
+    expect(localeBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(localeBtn);
+  });
+
   it("单击主题立即应用并落盘", async () => {
     await startPopup();
 
@@ -224,6 +252,70 @@ describe("复制与设置的主流程", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("并发设置变更按顺序串行落盘，最后一次写入最新状态", async () => {
+    await startPopup();
+
+    const calls: Array<Record<string, unknown>> = [];
+    let releaseFirst!: () => void;
+    const firstPending = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    storageSet.mockImplementation((settings: unknown) => {
+      calls.push(settings as Record<string, unknown>);
+      return calls.length === 1 ? firstPending : Promise.resolve();
+    });
+
+    document
+      .querySelector<HTMLButtonElement>('[data-theme-value="memphis"]')!
+      .click();
+    await vi.waitFor(() => {
+      expect(storageSet).toHaveBeenCalledTimes(1);
+    });
+    expect(calls[0]).toMatchObject({ theme: "memphis" });
+
+    // 第一次还没写完又切回默认主题：队列应挡住第二次写入。
+    document
+      .querySelector<HTMLButtonElement>('[data-theme-value="default"]')!
+      .click();
+    await Promise.resolve();
+    expect(storageSet).toHaveBeenCalledTimes(1);
+
+    releaseFirst();
+    await vi.waitFor(() => {
+      expect(storageSet).toHaveBeenCalledTimes(2);
+    });
+    expect(calls[1]).toMatchObject({ theme: "default" });
+  });
+
+  it("前一次保存失败不会卡住后续写入", async () => {
+    await startPopup();
+
+    const calls: Array<Record<string, unknown>> = [];
+    storageSet
+      .mockImplementationOnce(async (settings: unknown) => {
+        calls.push(settings as Record<string, unknown>);
+        throw new Error("quota exceeded");
+      })
+      .mockImplementation(async (settings: unknown) => {
+        calls.push(settings as Record<string, unknown>);
+      });
+
+    document
+      .querySelector<HTMLButtonElement>('[data-theme-value="memphis"]')!
+      .click();
+    await vi.waitFor(() => {
+      expect(el("status").textContent).toBe("保存设置失败：quota exceeded");
+    });
+
+    document
+      .querySelector<HTMLButtonElement>('[data-theme-value="default"]')!
+      .click();
+    await vi.waitFor(() => {
+      expect(calls).toHaveLength(2);
+    });
+    expect(calls[1]).toMatchObject({ theme: "default" });
   });
 
   it("保存成功时状态仍是绿色成功文案", async () => {
