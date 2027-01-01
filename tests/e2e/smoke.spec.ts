@@ -674,6 +674,96 @@ test("真实 Chromium 中加载扩展，弹窗布局、焦点、换肤与复制�
       expect(themed.overflow).toBe(false);
       previousBackground = themed.background;
       pageColors.add(themed.pageColor);
+
+      // 标签主题：选框的警示黄底由 ::before 刷出来，复制反馈是黑色像素对勾 + 几何爆破。
+      if (theme === "manual") {
+        interface ChipBefore {
+          background: string;
+          transform: string;
+        }
+
+        const chipBefore = () =>
+          actionPopup.evaluate<ChipBefore>(`(() => {
+            const chip = document.querySelector('[data-theme-value="manual"]');
+            if (!chip) return { background: "", transform: "" };
+            const style = getComputedStyle(chip, "::before");
+            return {
+              background: style.backgroundColor,
+              transform: style.transform,
+            };
+          })()`);
+
+        await expect
+          .poll(async () => (await chipBefore()).transform, {
+            intervals: [50],
+            timeout: 3000,
+          })
+          .toBe("matrix(1, 0, 0, 1, 0, 0)");
+        expect((await chipBefore()).background).toBe("rgb(247, 198, 0)");
+
+        await actionPopup.evaluate(
+          `document.querySelector('[data-theme-value="manual"]').dispatchEvent(new MouseEvent("click", { altKey: true, bubbles: true }))`,
+        );
+
+        interface ManualFx {
+          plate: string;
+          blocks: number;
+          blockColor: string;
+          blockWidth: string;
+          regs: number;
+          bits: number;
+          bitColors: string[];
+        }
+
+        let fx: ManualFx | null = null;
+        await expect
+          .poll(
+            async () => {
+              fx = await actionPopup.evaluate<ManualFx | null>(`(() => {
+                const plate = document.querySelector(".fx-plate");
+                if (!plate) return null;
+                const blocks = document.querySelectorAll(".fx-check-block");
+                const first = blocks[0];
+                return {
+                  plate: getComputedStyle(plate).backgroundColor,
+                  blocks: blocks.length,
+                  blockColor: first ? getComputedStyle(first).backgroundColor : "",
+                  blockWidth: first ? getComputedStyle(first).width : "",
+                  regs: document.querySelectorAll(".fx-reg").length,
+                  bits: document.querySelectorAll(".fx-bit").length,
+                  bitColors: [...document.querySelectorAll(".fx-bit svg [fill]")]
+                    .map((el) => el.getAttribute("fill") ?? "")
+                    .filter((fill) => fill !== "" && fill !== "none"),
+                };
+              })()`);
+              return fx;
+            },
+            { intervals: [50], timeout: 3000 },
+          )
+          .not.toBeNull();
+
+        // 黄板在按钮内铺满整块，12 块 9px 黑方块拼成对勾，四角套准标记 + 8 个黑黄白几何块。
+        expect(fx!.plate).toBe("rgb(247, 198, 0)");
+        expect(fx!.blocks).toBe(12);
+        expect(fx!.blockColor).toBe("rgb(17, 17, 17)");
+        expect(fx!.blockWidth).toBe("9px");
+        expect(fx!.regs).toBe(4);
+        expect(fx!.bits).toBe(8);
+        expect(new Set(fx!.bitColors)).toEqual(
+          new Set(["#f7c600", "#111111", "#ffffff"]),
+        );
+
+        // 等黄板、对勾与几何块全部按时清理完，避免残留在按钮上影响后续断言。
+        await expect
+          .poll(
+            () =>
+              actionPopup.evaluate<boolean>(
+                'Boolean(document.querySelector(".fx-stage, .fx-layer"))',
+              ),
+            { intervals: [100], timeout: 3000 },
+          )
+          .toBe(false);
+      }
     }
 
     // 六款主题的页面底色互不相同，统一用 --color-page 驱动。

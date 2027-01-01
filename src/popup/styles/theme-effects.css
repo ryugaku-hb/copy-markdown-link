@@ -118,36 +118,64 @@
   }
 }
 
-.fx-tape {
+/* 标签主题：警示黄板、黑色像素对勾与套准标记，黄黑白平涂，不加投影。 */
+.fx-plate {
   position: absolute;
-  top: 4px;
-  left: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  box-sizing: border-box;
-  width: 100%;
-  height: calc(100% - 8px);
-  padding: 0 13px;
-  border: 1px solid var(--color-accent);
-  background: #ffffff;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  top: -10%;
+  left: -20%;
+  width: 140%;
+  height: 120%;
+  background: #f7c600;
+  will-change: transform;
 }
 
-.fx-tape-text {
-  font:
-    700 11px/1 ui-monospace,
-    Menlo,
-    monospace;
-  letter-spacing: 0.26em;
-  color: #00305c;
+/* 7 列 × 5 行 × 9px 的网格，与 themeEffects.ts 的 BLOCK 及 MANUAL_CHECK 对齐。 */
+.fx-check {
+  position: absolute;
+  width: 63px;
+  height: 45px;
+  filter: drop-shadow(3px 3px 0 #f7c600);
 }
 
-.fx-tape-mark {
-  font:
-    700 11px/1 ui-monospace,
-    Menlo,
-    monospace;
-  color: var(--color-accent);
+.fx-check-block {
+  position: absolute;
+  display: block;
+  width: 9px;
+  height: 9px;
+  background: #111111;
+  opacity: 0;
+}
+
+.fx-reg {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  opacity: 0;
+}
+
+.fx-reg svg {
+  display: block;
+  width: 10px;
+  height: 10px;
+}
+
+.fx-reg path {
+  fill: none;
+  stroke: #111111;
+  stroke-width: 2;
+}
+
+.fx-bit {
+  position: absolute;
+  display: block;
+  width: 14px;
+  height: 14px;
+  line-height: 0;
+  opacity: 0;
+}
+
+.fx-bit svg {
+  display: block;
+  width: 14px;
+  height: 14px;
 }

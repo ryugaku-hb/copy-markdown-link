@@ -152,11 +152,12 @@ describe("主题音效", () => {
     ]);
   });
 
-  it("手册是标签机的三声，前两声高、最后一声沉", async () => {
+  it("标签是两声落笔方波、一记上扬收笔与一声定音", async () => {
     expect(await playOf("manual")).toEqual([
-      { kind: "pitch", type: "square", frequency: 1480 },
-      { kind: "pitch", type: "square", frequency: 1100 },
-      { kind: "pitch", type: "sine", frequency: 300 },
+      { kind: "pitch", type: "square", frequency: 880 },
+      { kind: "pitch", type: "square", frequency: 1174.7 },
+      { kind: "pitch", type: "triangle", frequency: 587.3 },
+      { kind: "pitch", type: "square", frequency: 1760 },
     ]);
   });
 

@@ -19,6 +19,34 @@ const MEMPHIS_SHAPES = [
   { d: "M3.5 3.5h7v7h-7Z", fill: "#14161a" },
 ] as const;
 
+/** 标签主题的像素对勾：7 列 × 5 行网格里的 12 块，顺序即落笔顺序。 */
+const MANUAL_CHECK = [
+  [3, 0],
+  [4, 0],
+  [4, 1],
+  [4, 2],
+  [4, 3],
+  [3, 3],
+  [3, 4],
+  [2, 4],
+  [2, 5],
+  [1, 5],
+  [1, 6],
+  [0, 6],
+] as const;
+
+/** 标签主题向上炸开的硬边图形：警示黄、黑、白三色平涂，统一 16×16 视窗。 */
+const MANUAL_GLYPHS = [
+  '<circle cx="8" cy="8" r="5.6" fill="#f7c600" stroke="#111111" stroke-width="2"/>',
+  '<path d="M8 1.4 14.8 13.8H1.2Z" fill="#f7c600" stroke="#111111" stroke-width="1.8"/><path d="M8 5.2v4M8 11.3v.1" stroke="#111111" stroke-width="1.8" stroke-linecap="square"/>',
+  '<path d="M1.6 11.2a6.4 6.4 0 0 1 12.8 0Z" fill="#f7c600" stroke="#111111" stroke-width="2"/>',
+  '<path d="M8 1.2 14.8 8 8 14.8 1.2 8Z" fill="#111111"/>',
+  '<rect x="1.4" y="1.4" width="13.2" height="13.2" fill="#ffffff" stroke="#111111" stroke-width="2"/><path d="M4.2 5.4h7.6M4.2 8h7.6M4.2 10.6h4.6" stroke="#111111" stroke-width="1.8"/>',
+  '<circle cx="8" cy="8" r="5.2" fill="none" stroke="#111111" stroke-width="2.4"/><circle cx="8" cy="8" r="2" fill="#f7c600"/>',
+  '<path d="M6 1.4h4V6h4.6v4H10v4.6H6V10H1.4V6H6Z" fill="#f7c600" stroke="#111111" stroke-width="1.8"/>',
+  '<path d="M8 0.8 9.7 6.3 15.2 8 9.7 9.7 8 15.2 6.3 9.7 0.8 8 6.3 6.3Z" fill="#111111"/>',
+] as const;
+
 /** 以效果层坐标系记录锚点位置，供粒子从按钮中心散开。 */
 interface Spot {
   card: HTMLElement;
@@ -285,45 +313,206 @@ function inkGrid(anchor: HTMLElement): void {
 }
 
 /**
- * 手册主题：一条写有 COPIED 的标签带从左侧扫过按钮再滑出。
+ * 标签主题（工业警示标签）：斜切警示黄板扫过按钮，12 块黑色方块按落笔顺序
+ * 拼成像素对勾；拼完后四角弹出黑色套准标记，黄黑图形贴着按钮上方炸开，
+ * 再让黄板扫出去。
  *
  * @param anchor 复制按钮。
  */
-function tapeLabel(anchor: HTMLElement): void {
-  // 挂在按钮里而非卡片上，斜切两端才会被按钮圆角裁干净。
+function checkPlate(anchor: HTMLElement): void {
+  const card = anchor.closest<HTMLElement>(".card");
+  if (!card) return;
+
+  // 黄板留在按钮内，由按钮圆角裁干净。
   const stage = document.createElement("div");
   stage.className = "fx-stage";
   anchor.append(stage);
 
-  const tape = document.createElement("div");
-  tape.className = "fx-tape";
-  tape.innerHTML =
-    '<span class="fx-tape-text">COPIED</span><span class="fx-tape-mark">✓</span>';
-  stage.append(tape);
-
+  // 0–190ms 扫入，停到 700ms 等对勾拼完，再用 300ms 扫出。
+  const plate = document.createElement("span");
+  plate.className = "fx-plate";
+  stage.append(plate);
   animate(
-    tape,
+    plate,
     [
       {
-        transform: "translateX(-104%)",
-        easing: "cubic-bezier(0.2, 0.8, 0.3, 1)",
+        transform: "translateX(-126%) skewX(-18deg)",
+        offset: 0,
+        easing: "cubic-bezier(0.2, 0.85, 0.25, 1)",
       },
       {
-        transform: "translateX(0%)",
-        offset: 0.34,
-        easing: "cubic-bezier(0.55, 0, 0.85, 0.4)",
+        transform: "translateX(0) skewX(-18deg)",
+        offset: 0.19,
+        easing: "ease-out",
       },
       {
-        transform: "translateX(0%)",
-        offset: 0.72,
-        easing: "cubic-bezier(0.55, 0, 0.85, 0.4)",
+        transform: "translateX(0) skewX(-18deg)",
+        offset: 0.7,
+        easing: "cubic-bezier(0.55, 0.05, 0.85, 0.45)",
       },
-      { transform: "translateX(104%)" },
+      { transform: "translateX(128%) skewX(-18deg)", offset: 1 },
     ],
-    { duration: 880, fill: "both" },
+    { duration: 1000, fill: "both" },
+  );
+  dispose(stage, 1060);
+
+  const layer = createLayer(card);
+  const spot = spotOf(anchor, layer);
+  if (!spot) {
+    layer.remove();
+    return;
+  }
+
+  // 套准标记压在按钮四角外侧，稍错峰弹出，像印刷时逐角对位。
+  const marks = [
+    { x: spot.left - 4, y: spot.top - 4, spin: 0 },
+    { x: spot.right + 4, y: spot.top - 4, spin: 90 },
+    { x: spot.right + 4, y: spot.bottom + 4, spin: 180 },
+    { x: spot.left - 4, y: spot.bottom + 4, spin: 270 },
+  ];
+  marks.forEach(({ x, y, spin }, index) => {
+    const mark = document.createElement("span");
+    mark.className = "fx-reg";
+    mark.style.left = `${x}px`;
+    mark.style.top = `${y}px`;
+    mark.innerHTML =
+      '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 9V1h8" /></svg>';
+    layer.append(mark);
+
+    // 角点旋转与缩放合进同一段 transform，四角共用一套关键帧。
+    const frame = (turn: number, scale: number) =>
+      `translate(-50%, -50%) rotate(${spin + turn}deg) scale(${scale})`;
+
+    animate(
+      mark,
+      [
+        {
+          transform: frame(-45, 0.3),
+          opacity: 0,
+          easing: "cubic-bezier(0.2, 0.9, 0.3, 1)",
+        },
+        {
+          transform: frame(6, 1.14),
+          opacity: 1,
+          offset: 0.56,
+          easing: "ease-out",
+        },
+        { transform: frame(0, 1), opacity: 1, offset: 0.74 },
+        { transform: frame(0, 0.36), opacity: 0, offset: 1 },
+      ],
+      { duration: 430, delay: 290 + index * 28, fill: "both" },
+    );
+  });
+
+  // 8 个几何块贴着按钮上方扇形炸开，半径交错，避免排成一条弧。
+  const last = MANUAL_GLYPHS.length - 1;
+  MANUAL_GLYPHS.forEach((shape, index) => {
+    const angle = ((-168 + (index * 156) / last) * Math.PI) / 180;
+    const distance = 44 + (index % 3) * 8;
+    const dx = Math.cos(angle) * distance;
+    const dy = Math.sin(angle) * distance;
+    const spin = index % 2 === 0 ? 96 : -84;
+
+    const bit = document.createElement("span");
+    bit.className = "fx-bit";
+    bit.style.left = `${spot.centerX}px`;
+    bit.style.top = `${spot.centerY}px`;
+    bit.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${shape}</svg>`;
+    layer.append(bit);
+
+    const frame = (x: number, y: number, turn: number, scale: number) =>
+      `translate(-50%, -50%) translate(${x}px, ${y}px) rotate(${turn}deg) scale(${scale})`;
+
+    animate(
+      bit,
+      [
+        { transform: frame(0, 0, 0, 0.2), opacity: 0 },
+        {
+          transform: frame(dx * 0.68, dy * 0.68, spin * 0.62, 1.2),
+          opacity: 1,
+          offset: 0.3,
+        },
+        {
+          transform: frame(dx, dy, spin, 1),
+          opacity: 1,
+          offset: 0.58,
+          easing: "cubic-bezier(0.5, 0, 0.75, 0.5)",
+        },
+        {
+          transform: frame(dx * 1.06, dy * 1.06, spin * 1.1, 0.5),
+          opacity: 0,
+        },
+      ],
+      {
+        duration: 560,
+        delay: 330 + index * 22,
+        easing: "cubic-bezier(0.2, 0.85, 0.3, 1)",
+        fill: "both",
+      },
+    );
+  });
+
+  // 像素对勾挂在卡片层，撑满按钮高度并溢出上下边缘，压住炸开的几何块。
+  // 网格尺寸与 theme-effects.css 的 .fx-check / .fx-check-block 对齐。
+  const BLOCK = 9;
+  const check = document.createElement("span");
+  check.className = "fx-check";
+  check.style.left = `${spot.centerX - (7 * BLOCK) / 2}px`;
+  check.style.top = `${spot.centerY - (5 * BLOCK) / 2}px`;
+  layer.append(check);
+
+  // 70–450ms 按落笔顺序逐块弹出，每块带一次过冲。
+  MANUAL_CHECK.forEach(([row, col], index) => {
+    const block = document.createElement("i");
+    block.className = "fx-check-block";
+    block.style.left = `${col * BLOCK}px`;
+    block.style.top = `${row * BLOCK}px`;
+    check.append(block);
+
+    animate(
+      block,
+      [
+        { transform: "translateY(8px) scale(0.2)", opacity: 0 },
+        { transform: "translateY(0) scale(1.22)", opacity: 1, offset: 0.62 },
+        { transform: "translateY(0) scale(1)", opacity: 1 },
+      ],
+      {
+        duration: 180,
+        delay: 70 + index * 20,
+        easing: "cubic-bezier(0.2, 0.85, 0.3, 1)",
+        fill: "both",
+      },
+    );
+  });
+
+  // 拼完轻弹一下再缩掉，黄板才扫得干净。
+  animate(
+    check,
+    [
+      {
+        transform: "scale(1)",
+        opacity: 1,
+        easing: "cubic-bezier(0.3, 1.4, 0.5, 1)",
+      },
+      {
+        transform: "scale(1.12)",
+        opacity: 1,
+        offset: 0.3,
+        easing: "ease-out",
+      },
+      {
+        transform: "scale(1)",
+        opacity: 1,
+        offset: 0.6,
+        easing: "cubic-bezier(0.55, 0, 0.85, 0.45)",
+      },
+      { transform: "scale(0.72)", opacity: 0, offset: 1 },
+    ],
+    { duration: 230, delay: 490, fill: "both" },
   );
 
-  dispose(stage, 960);
+  // 几何块最晚 1044ms 收完，套准标记 804ms，对勾 720ms，黄板 1000ms 扫完。
+  dispose(layer, 1090);
 }
 
 /**
@@ -359,7 +548,7 @@ export function playThemeEffect(theme: ThemeId, anchor: HTMLElement): void {
       return;
 
     case "manual":
-      tapeLabel(anchor);
+      checkPlate(anchor);
       return;
 
     case "default":

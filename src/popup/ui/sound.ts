@@ -179,12 +179,12 @@ const PRESS: readonly Tone[] = [
   },
 ];
 
-/** 手册主题：两声短方波加一声低滑音，像贴标签。 */
+/** 标签主题：两声短方波落笔，三角波上扬收笔，最后一声清亮定音。 */
 const LABEL: readonly Tone[] = [
   {
     kind: "pitch",
     type: "square",
-    frequency: 1480,
+    frequency: 880,
     at: 0,
     duration: 0.03,
     gain: 0.055,
@@ -192,19 +192,27 @@ const LABEL: readonly Tone[] = [
   {
     kind: "pitch",
     type: "square",
-    frequency: 1100,
-    at: 0.06,
+    frequency: 1174.7,
+    at: 0.07,
     duration: 0.03,
     gain: 0.05,
   },
   {
     kind: "pitch",
-    type: "sine",
-    frequency: 300,
-    glideTo: 210,
-    at: 0.3,
-    duration: 0.07,
-    gain: 0.09,
+    type: "triangle",
+    frequency: 587.3,
+    glideTo: 880,
+    at: 0.34,
+    duration: 0.09,
+    gain: 0.085,
+  },
+  {
+    kind: "pitch",
+    type: "square",
+    frequency: 1760,
+    at: 0.46,
+    duration: 0.035,
+    gain: 0.035,
   },
 ];
 

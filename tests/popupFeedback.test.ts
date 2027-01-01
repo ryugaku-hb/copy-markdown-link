@@ -99,6 +99,34 @@ describe("状态行无障碍", () => {
   });
 });
 
+describe("标签主题像素对勾与几何爆破", () => {
+  it("黄板留在按钮内，像素对勾、套准标记与几何块挂在卡片层", () => {
+    motion.playThemePreview("manual", copyBtn);
+
+    // 黄板会被按钮圆角裁切，必须挂在按钮内的舞台上。
+    expect(copyBtn.querySelector(".fx-stage .fx-plate")).not.toBeNull();
+
+    // 对勾撑满按钮高度，和套准标记、几何块一起挂在卡片层。
+    expect(card.querySelectorAll(".fx-layer .fx-check")).toHaveLength(1);
+    const blocks = card.querySelectorAll<HTMLElement>(
+      ".fx-check .fx-check-block",
+    );
+    expect(blocks).toHaveLength(12);
+
+    // 第一笔落在网格第 4 行第 0 列，最后一笔收在右上角（行 0、列 6）。
+    expect(blocks[0].style.left).toBe("0px");
+    expect(blocks[0].style.top).toBe("27px");
+    expect(blocks[11].style.left).toBe("54px");
+    expect(blocks[11].style.top).toBe("0px");
+
+    // 套准标记压在按钮四角外侧；几何块向上炸开，共 8 个且都是内联 SVG。
+    expect(card.querySelectorAll(".fx-layer .fx-reg")).toHaveLength(4);
+    const bits = card.querySelectorAll(".fx-layer .fx-bit");
+    expect(bits).toHaveLength(8);
+    bits.forEach((bit) => expect(bit.querySelector("svg")).not.toBeNull());
+  });
+});
+
 describe("小票主题逐字打印", () => {
   it("空状态预览之后再复制，仍然会逐字打印", () => {
     motion.playThemePreview("receipt", copyBtn);
