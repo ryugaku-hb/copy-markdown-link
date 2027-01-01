@@ -46,6 +46,7 @@ npm run lint         # ESLint
 npm run lint:fix     # 同上并自动修复
 npm test             # Vitest 跑一次
 npm run test:watch   # Vitest 监听模式
+npm run test:smoke   # 构建后用真实 Chromium 跑 Playwright 冒烟测试
 npm run format       # Prettier 格式化（会改写文件）
 npm run format:check # 只检查格式（CI 用的就是这条）
 ```
@@ -61,17 +62,23 @@ npm run format:check # 只检查格式（CI 用的就是这条）
 | `npm run lint:fix` | 同 `lint`，并自动修复可修的项（如 `import type`、未使用变量） |
 | `npm test` | Vitest 跑一次全部单元测试 |
 | `npm run test:watch` | Vitest 监听模式，改代码自动重跑 |
+| `npm run test:smoke` | 先 `build`，再用 Playwright 启动真实 Chromium 加载 `dist/` 扩展跑冒烟测试 |
 | `npm run format` | 按 `.prettierrc` + `.prettierignore` 统一格式并改写文件（含 import 自动排序） |
 | `npm run format:check` | 只检查格式是否合规、不改文件，退出码与 CI 一致 |
 
 > [!NOTE]
 > `npm run dev` 的页面是普通网页环境，没有 `chrome.*` API，复制功能不可用，只能用来调弹窗的样式和布局。
 
+> [!NOTE]
+> `npm run test:smoke` 首次运行前需执行 `npx playwright install chromium` 安装浏览器（Linux CI 用 `--with-deps` 连带装系统依赖）。冒烟用例在真实 Chromium 里加载构建产物，耗时约 5 秒；`npm test` 仍然只跑 Vitest 单元测试。
+
 ## 持续集成与发布
 
 ### 持续集成
 
 `.github/workflows/ci.yml` 在每次 push 和每个 PR 上依次执行：`npm ci` → `npm run typecheck` → `npm run lint` → `npm run format:check` → `npm run build` → `npm test`。 任一步失败即为红灯。
+
+另一个 `smoke` job 与 `verify` 并行：`npm ci` → `npx playwright install --with-deps chromium` → `npm run test:smoke`，在真实 Chromium 里加载扩展验证布局、焦点、换肤与复制。
 
 分工上，**ESLint 管代码质量**（未 await 的 Promise、未使用变量、`import type` 等），**Prettier 管格式**，两者不重叠。
 
@@ -136,6 +143,7 @@ copy-markdown-link/
 │       ├── _locales/            # Chrome 原生 i18n：五语言的名称 / 描述 / 按钮标题
 │       └── icons/               # 16 / 32 / 48 / 128 px 图标
 ├── tests/                       # Vitest 单元测试（domain + services + 弹窗 UI + manifest 结构）
+│   └── e2e/smoke.spec.ts        # Playwright 真实浏览器冒烟测试（不跑在 npm test 里）
 ├── dist/                        # 构建产物（已 gitignore）
 ├── release/                     # 发布 zip（已 gitignore）
 ├── scripts/package.mjs          # 把 dist 打成 Web Store 可上传的 zip
@@ -145,6 +153,7 @@ copy-markdown-link/
 ├── eslint.config.mjs            # ESLint 扁平配置（src 开启类型感知规则）
 ├── alias.ts                     # `@` 别名的唯一来源（vite / vitest 共用，两份 tsconfig 由测试盯住）
 ├── vitest.config.ts             # 测试配置（node 环境 + @ 别名）
+├── playwright.config.ts         # 冒烟测试配置（tests/e2e、单 worker、失败保留 trace）
 ├── vite.config.ts               # 单入口（popup）、构建时注入 manifest 版本、@ 路径别名
 ├── tsconfig.json                # 解决方案入口：只串起下面两个子工程
 ├── tsconfig.app.json            # 源码工程（strict、@/* 别名、只含 browser + chrome 类型）
@@ -296,13 +305,17 @@ Alt（Mac 上 Option）+ 单击主题按钮：只演该主题那一段，不演�
 | `popupApp.test.ts` | 落盘失败不阻断复制、复制与切语言的焦点保持、主题单击即时应用与 Alt/Option 预览、关窗补存（jsdom） |
 | `manifest.test.ts` | MV3、`__MSG__` 与 `_locales` 键对齐、`default_locale`、权限白名单、图标与入口、版本占位与构建注入、`elements.ts` 依赖的全部 DOM id |
 | `alias.test.ts` | `alias.ts` 与两份 tsconfig 的 `paths` 一致，改别名忘了同步就变红 |
+| `e2e/smoke.spec.ts` | 真实 Chromium 加载 `dist/` 扩展：弹窗宽度与无横向滚动、启动焦点、剪贴板文本、换肤样式与存储落盘、无未捕获异常（Playwright） |
 
 `manifest.test.ts` 直接读 `src/public/`，拦三类高频错误：漏翻某个语言的键、多申请权限、图标或弹窗路径写错。 它还会从 `elements.ts` 抽出全部 `getEl("...")` 的 id 逐个核对 `popup.html`。
 
 > [!WARNING]
 > `elements` 在模块加载阶段查 DOM，id 写错会直接白屏。
 
-UI 层里能脱离浏览器验证的部分已抽到 `domain/`：`copyText.ts`、`keyboard.ts` 都是纯函数。 弹窗的交互编排用 jsdom 跑在 `popupApp.test.ts` / `popupFeedback.test.ts` 里（文件级 `@vitest-environment jsdom`），计时器用假定时器推进。 仍需手动加载扩展验证的是真实排版、样式与 Chrome 的默认焦点规则：jsdom 不算布局，也不还原禁用控件的焦点行为。
+UI 层里能脱离浏览器验证的部分已抽到 `domain/`：`copyText.ts`、`keyboard.ts` 都是纯函数。 弹窗的交互编排用 jsdom 跑在 `popupApp.test.ts` / `popupFeedback.test.ts` 里（文件级 `@vitest-environment jsdom`），计时器用假定时器推进。 真实排版、主题样式与 Chrome 的默认焦点规则由 `tests/e2e/smoke.spec.ts` 在真实 Chromium 里验证；六款主题的视觉细节与音效听感仍需发版前手动检查。
+
+> [!NOTE]
+> `e2e/smoke.spec.ts` 由 `npm run test:smoke` 单独运行（先构建），不进入 `npm test`。用例把 `dist/` 复制到临时目录并**只给测试副本**临时加上 `tabs` 权限：`chrome.action.openPopup()` 不算用户手势，不会授予 `activeTab`，否则弹窗读不到活动标签页的 URL；正式产物的权限白名单仍由 `manifest.test.ts` 守护。扩展没有 background service worker，拿不到 worker URL 里的 id，用例按 Chromium 规则从目录路径的 SHA-256 推算扩展 id，再通过 browser 级 CDP 附着到真正的动作弹窗。
 
 ## 实现权衡与已知限制（开发向）
 

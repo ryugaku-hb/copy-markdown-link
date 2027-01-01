@@ -29,12 +29,14 @@
     "lint:fix": "eslint . --fix",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:smoke": "npm run build && playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "license": "MIT",
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.1",
     "@types/canvas-confetti": "^1.9.0",
     "@types/chrome": "^0.1.33",
     "@types/node": "^25.0.9",
