@@ -7,7 +7,7 @@ import tseslint from "typescript-eslint";
 // 数组式扁平配置，后者覆盖前者；prettier 必须放最后（只关格式规则）。
 export default defineConfig(
   {
-    ignores: ["dist/**", "release/**"],
+    ignores: ["dist/**", "release/**", ".workbuddy/**"],
   },
   {
     files: ["src/**/*.ts"],

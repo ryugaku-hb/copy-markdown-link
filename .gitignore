@@ -1,28 +1,13 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
+# 依赖与构建产物
 node_modules
 dist
-dist-ssr
-*.local
+*.log
 
-# Editor directories and files
+# 编辑器与系统文件
 .vscode/*
-!.vscode/extensions.json
 .idea
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-diff.txt
+*.miora
 
 # 发布产物（npm run package 生成）
 release
@@ -32,5 +17,3 @@ release
 
 # Playwright 冒烟测试产物
 test-results
-playwright-report
-blob-report
